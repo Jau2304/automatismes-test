@@ -4,9 +4,8 @@
    Réglages
    ============================================================ */
 
-// Version de l'app : lue dans index.html (balise <meta name="version-app">).
-const VERSION_APP =
-  (document.querySelector('meta[name="version-app"]') || {}).content || "?";
+// Version de l'app : réglée dans config.js (CONFIG.VERSION).
+const VERSION_APP = typeof CONFIG !== "undefined" && CONFIG.VERSION ? CONFIG.VERSION : "?";
 
 // Nom de la sauvegarde dans la mémoire du téléphone. NE JAMAIS CHANGER.
 const CLE_SAUVEGARDE = "automatismes-stmg";
@@ -383,7 +382,7 @@ function ecranProfil() {
       'et ouvre l\'app depuis l\'icône.</div>';
   }
   return '<div class="ecran sans-nav">' +
-    '<header class="bandeau"><h1>Automatismes</h1></header>' +
+    '<header class="bandeau"><h1>Automaths</h1></header>' +
     '<main>' + alerteStockage() + conseil +
       '<section class="carte">' +
         '<h2>Bienvenue&nbsp;!</h2>' +
@@ -452,9 +451,11 @@ function ecranAccueil() {
     }
   }
 
+  const alerteLien = ESSAI && typeof CONFIG !== "undefined" && CONFIG.SIGNALEMENT && !FORMULAIRE
+    ? '<div class="conseil alerte-prof">⚠️ <strong>Version de test</strong> : le lien SIGNALEMENT de config.js n\'est pas un lien pré-rempli valide (il doit contenir « usp=pp_url » et huit « entry. »). Le bouton « Signaler » est caché.</div>' : "";
   return '<div class="ecran">' +
-    '<header class="bandeau"><h1>Automatismes <span>' + echapper(classe.court) + '</span></h1></header>' +
-    '<main>' + alerteStockage() + conseil +
+    '<header class="bandeau"><h1>Automaths <span>' + echapper(classe.court) + '</span></h1></header>' +
+    '<main>' + alerteLien + alerteStockage() + conseil +
       '<p class="bonjour">Bonjour <strong>' + echapper(donnees.profil.pseudo) + '</strong> 👋</p>' +
       (classe.themes.length
         ? '<button class="carte-bac" data-action="serie-bac"' + (bacPossible ? "" : " disabled") + '>' +
@@ -1009,14 +1010,17 @@ async function verifierMiseAJour() {
   if (maintenant - dernierControle < 60 * 1000) return;
   dernierControle = maintenant;
   try {
-    const reponse = await fetch("version.json?t=" + maintenant, { cache: "no-store" });
+    // Le numéro de la version en ligne est lu dans config.js
+    // (version.json ne sert plus qu'aux anciennes versions, jusqu'à la 0.11)
+    const reponse = await fetch("config.js?t=" + maintenant, { cache: "no-store" });
     if (!reponse.ok) return;
-    const info = await reponse.json();
-    if (!info || !info.version) return;
-    if (info.version === VERSION_APP || lireSession("maj-tentee") === info.version) {
+    const m = /VERSION\s*:\s*"([^"]+)"/.exec(await reponse.text());
+    if (!m) return;
+    const enLigne = m[1];
+    if (enLigne === VERSION_APP || lireSession("maj-tentee") === enLigne) {
       versionEnLigne = null;
     } else {
-      versionEnLigne = info.version;
+      versionEnLigne = enLigne;
     }
     majBandeauMaj();
   } catch (e) { /* pas de réseau */ }
@@ -1291,9 +1295,10 @@ function nouveauteAAfficher() {
   if (!donnees || typeof CONFIG === "undefined" || !Array.isArray(CONFIG.NOUVEAUTES)) return null;
   if (donnees.nouveautesVues === VERSION_APP) return null;
   const n = CONFIG.NOUVEAUTES.find(function (x) { return x.version === VERSION_APP; });
-  if (!n || !n.texte) return null;
-  if (Array.isArray(n.classes) && n.classes.indexOf(donnees.profil.classe) < 0) return null;
-  return n;
+  if (!n) return null;
+  // message général (pour tous), puis message propre à la classe de l'élève
+  const textes = [n.general || n.texte, n[donnees.profil.classe]].filter(function (t) { return t && String(t).trim(); });
+  return textes.length ? textes : null;
 }
 
 function afficherNouveautes() {
@@ -1302,7 +1307,7 @@ function afficherNouveautes() {
   const el = $("signalement");
   el.innerHTML = '<div class="fiche-fond" data-action="fermer-nouveautes"></div>' +
     '<div class="fiche-panneau nouveautes"><h2>🆕 Nouveautés</h2>' +
-    '<div class="nouveautes-texte">' + echapper(n.texte).replace(/\n/g, "<br>") + '</div>' +
+    n.map(function (t) { return '<div class="nouveautes-texte">' + echapper(t).replace(/\n/g, "<br>") + '</div>'; }).join("") +
     '<button class="bouton" data-action="fermer-nouveautes">C\'est noté&nbsp;!</button></div>';
   el.hidden = false;
   document.body.classList.add("fige");

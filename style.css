@@ -612,3 +612,6 @@ body.avec-maj main { padding-bottom: calc(var(--nav) + env(safe-area-inset-botto
 .bandeau-essai { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: #c92a2a; color: #fff; text-align: center;
   font-size: .72rem; font-weight: 700; letter-spacing: .05em; padding: 2px 0; pointer-events: none; }
 body.essai { padding-top: 18px; }
+
+/* Avertissement réservé à la version de test */
+.conseil.alerte-prof { background: #fde2e1; border-color: #c92a2a; color: #7a1515; }

@@ -1,6 +1,6 @@
-# Automatismes 1re STMG
+# Automaths
 
-Application d'entraînement aux automatismes, pensée pour le téléphone.
+Application d'entraînement aux automatismes de mathématiques (1re STMG, 1re spécialité, 2de), pensée pour le téléphone.
 La progression de chaque élève est enregistrée sur son propre téléphone
 (aucune donnée n'est envoyée en ligne).
 
@@ -16,7 +16,8 @@ La progression de chaque élève est enregistrée sur son propre téléphone
 | `app.js` | Fonctionnement : écrans, séries, sauvegarde, stats, mises à jour |
 | `maths.js` | Lecture et vérification des réponses, mise en forme des nombres |
 | `style.css` | Apparence |
-| `version.json` | Numéro de la dernière version publiée |
+| `version.json` | Ne plus y toucher : il sert seulement aux téléphones restés en v0.11 ou avant, pour qu'ils voient le bandeau de mise à jour |
+| `dev/` | Outils de test (non chargés par l'app), voir `dev/LISEZMOI.md` |
 | `manifest.json`, `icon-*.png` | Installation sur l'écran d'accueil |
 
 ## Le dossier `exercices/`
@@ -72,10 +73,9 @@ ajouter `actif: false,` juste sous sa ligne `id: "…",` (dans le fichier du th�
 ## Publier une mise à jour
 
 1. Modifier les fichiers voulus.
-2. Dans **index.html**, changer le numéro de la ligne marquée ★ :
-   `<meta name="version-app" content="0.11">`
-3. Dans **version.json**, mettre le même numéro : `{ "version": "0.11" }`.
-4. Envoyer tous les fichiers modifiés **dans un seul commit**
+2. Dans **config.js**, changer `VERSION` (c'est le seul endroit), et écrire si besoin
+   le message de nouveautés de cette version.
+3. Envoyer tous les fichiers modifiés **dans un seul commit**
    (Add file → Upload files → Commit changes). Pour le dossier `exercices/`,
    glisser le dossier entier dans la zone d'envoi : GitHub garde son nom.
 
@@ -126,10 +126,22 @@ ne pas collecter les adresses e-mail), puis **⋮ → Obtenir le lien prérempli
 avec 1, 2… 8, copier le lien et le coller dans `config.js` (ligne `SIGNALEMENT`).
 ⚠ Ne jamais mettre dans le code le lien de partage du tableur : il donnerait accès aux réponses.
 
+## Numérotation des versions
+
+- Avant la 1.0 : **0.x** pour une version publiée (0.11, 0.12…), **0.x.y** pour une version
+  de test (0.11.1, 0.11.2…), visible seulement dans le dépôt de test.
+- La **1.0** sortira quand le contenu des trois classes sera relu pour toute l'année.
+- Ensuite : **1.x** pour une nouveauté majeure (1.1, 1.2…), **1.x.y** pour une version publiée
+  intermédiaire, **1.x.y.z** pour une version de test.
+- Le numéro est libre : une version de test 0.11.7 concluante peut être publiée sous le
+  numéro 0.12 en changeant seulement `VERSION` dans `config.js`.
+
 ## Message de nouveautés
 
-Dans `config.js`, ajouter `{ version: "0.12", texte: "…" }` dans `NOUVEAUTES` avant de publier
-la version 0.12. Chaque élève le voit une fois, au premier lancement après la mise à jour.
+Dans `config.js`, dans `NOUVEAUTES`, une entrée par version publiée :
+`{ version: "0.12", general: "…", "1stmg": "…", "1spe": "…", "2nde": "…" }`.
+Chaque élève voit une fois, au premier lancement après la mise à jour, le message général
+puis celui de sa classe. Chaque partie est facultative.
 
 ## Statistiques
 
