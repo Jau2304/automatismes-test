@@ -38,6 +38,8 @@ function preparerQuestion(q, theme, auto) {
   q.autoId = auto.id;
   q.themeId = theme.id;
   q.saisie = "";
+  // Réponse en deux cases (par ex. valeurs interdites, puis solutions)
+  if (q.type === "deux") { q.saisies = q.parties.map(function () { return ""; }); q.actif = 0; }
   q.reponseEleve = null;
   q.ok = false;
   q.corrigee = false;
@@ -67,6 +69,13 @@ function joli(saisie) {
     .replace(/\^(−?\d+|n|\([^)]*\))/g, "<sup>$1</sup>")
     // lettres isolées seulement (pas dans un mot comme « géométrique »)
     .replace(/(^|[^A-Za-zÀ-ÿ])([Uux])(?![A-Za-zÀ-ÿ])/g, function (m, avant, c) { return avant + LIBELLE_TOUCHE[c]; });
+}
+
+// Réponse de l'élève mise en forme (deux cases : « Titre : … · Titre : … »)
+function joliReponse(q, saisie) {
+  if (q.type !== "deux") return joli(saisie);
+  const m = String(saisie).split("|");
+  return q.parties.map(function (pa, i) { return echapper(pa.titre) + "&nbsp;: " + joli(m[i] || ""); }).join(" · ");
 }
 
 function blocCorrection(q) {

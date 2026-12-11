@@ -105,6 +105,8 @@
     if (typeof v === "number") return M.nombre(v);
     if (typeof v === "function") return "(une expression)";
     if (Array.isArray(v)) {
+      // deux listes (valeurs interdites | solutions) : null = case non concernée
+      if (v.length && (Array.isArray(v[0]) || v[0] === null)) return v.map(function (l) { return l === null ? "(case juste)" : l.length ? l.map(M.nombre).join(" ; ") : "∅"; }).join(" | ");
       if (v.length && typeof v[0] === "object") return M.texteIntervalles(v);
       return v.map(M.nombre).join(" ; ");
     }
@@ -168,14 +170,10 @@
   }
 
   function proportions(m) {
-    // part de chaque variante parmi les questions faciles / difficiles
-    const p = 1 - 0.2, res = m.variantes.map(function () { return 0; });
-    [[false, p], [true, 1 - p]].forEach(function (x) {
-      let tot = 0;
-      m.variantes.forEach(function (V) { const n = V.niveau || "tous"; if (n === "tous" || (n === "difficile") === x[0]) tot += V.poids || 1; });
-      m.variantes.forEach(function (V, i) { const n = V.niveau || "tous"; if (tot && (n === "tous" || (n === "difficile") === x[0])) res[i] += x[1] * (V.poids || 1) / tot; });
-    });
-    return res;
+    // part de chaque variante : son poids divisé par la somme des poids
+    const w = m.variantes.map(function (V) { return V.poids === undefined ? 1 : V.poids; });
+    const tot = w.reduce(function (x, y) { return x + y; }, 0);
+    return w.map(function (x) { return tot ? x / tot : 0; });
   }
 
   function legende(m) {
@@ -201,11 +199,10 @@
     }
     const parts = proportions(m);
     h += '<section class="bloc"><h2>2. Les variantes <small>(chaque question suit une variante, tirée au hasard)</small></h2>' +
-      '<table class="donnees"><tr><th>#</th><th>Variante</th><th>Niveau</th><th>Part des questions</th></tr>' +
+      '<table class="donnees"><tr><th>#</th><th>Variante</th><th>Poids</th><th>Part des questions</th></tr>' +
       m.variantes.map(function (V, i) {
-        const n = V.niveau || "tous";
         return "<tr><td>" + (i + 1) + '</td><td><a href="#' + "v" + (i + 1) + '" class="lien-variante" data-v="' + i + '">' + echapper(V.nom) + "</a></td><td>" +
-          (n === "facile" ? "facile" : n === "difficile" ? '<span class="dif">difficile</span>' : "facile et difficile") + "</td><td>≈ " + Math.round(parts[i] * 100) + " %</td></tr>";
+          (V.poids === undefined ? 1 : V.poids) + "</td><td>≈ " + Math.round(parts[i] * 100) + " %</td></tr>";
       }).join("") + "</table>" +
       (m.format ? '<p class="note" style="margin-top:10px">Format de réponse : ' + echapper(m.format) + "</p>" : "") +
       '<p class="note">Les textes communs à toutes les variantes sont répétés dans chacune, pour pouvoir les lire d\'un bloc.</p>' +
@@ -262,19 +259,20 @@
     const m = auto.modele;
     if (m) {
       const groupes = m.variantes ? m.variantes.map(function (V, i) { return { V: fusion(m, V), i: i }; }) : [{ V: m, i: undefined }];
+      // valeurs moins simples (une question sur cinq) : un exemple de plus si le générateur en a
+      const rares = /t\.rares/.test(auto.generer.toString()) ? [false, true] : [false];
       groupes.forEach(function (g) {
-        const niv = g.V.niveau || "tous";
-        const niveaux = niv === "facile" ? [false] : niv === "difficile" ? [true] : (m.variantes ? [false, true] : [false, true]);
         let cols = "";
         g.V.enonces.forEach(function (_, e) {
-          niveaux.forEach(function (diff) {
-            const q = exemple(theme, auto, { variante: g.i, enonce: e, difficile: diff });
+          rares.forEach(function (r) {
+            const q = exemple(theme, auto, { variante: g.i, enonce: e, rares: r });
             if (!q) return;
-            cols += '<div class="exemple-col"><h3>' + (g.V.enonces.length > 1 ? "Énoncé " + (e + 1) + " · " : "") + (diff ? "question difficile" : "question facile") + "</h3>" +
+            const titre = [g.V.enonces.length > 1 ? "Énoncé " + (e + 1) : "", r ? "valeurs moins simples" : ""].filter(Boolean).join(" · ") || "Exemple";
+            cols += '<div class="exemple-col"><h3>' + titre + "</h3>" +
               telephone(q, auto.titre) + listeErreurs(q) + "</div>";
           });
         });
-        const q = exemple(theme, auto, { variante: g.i, enonce: 0, difficile: niv === "difficile" });
+        const q = exemple(theme, auto, { variante: g.i, enonce: 0 });
         if (q && q.erreurs.length) {
           const e = q.erreurs[0];
           cols += '<div class="exemple-col"><h3>Si l\'élève se trompe</h3>' + telephone(q, auto.titre, { saisie: texteValeur(e[0], q), message: e[1] }) + "</div>";
@@ -301,13 +299,13 @@
 
     if (m) {
       // Valeurs
-      h += '<section class="bloc"><h2>1. Les valeurs tirées au hasard <small>(environ 4 questions sur 5 avec les valeurs faciles)</small></h2>' +
+      h += '<section class="bloc"><h2>1. Les valeurs tirées au hasard <small>(quand il y a deux listes : environ 4 questions sur 5 avec les valeurs simples)</small></h2>' +
         '<table class="donnees"><tr><th>Nom</th><th>Rôle</th><th>Valeurs possibles</th></tr>';
       Object.keys(m.valeurs).forEach(function (cle) {
         const v = m.valeurs[cle];
         let vals = "";
-        if (v.faciles) vals += '<div class="note">Faciles :</div><div class="valeurs-liste">' + v.faciles.map(function (x) { return "<span>" + texteValeur(x) + "</span>"; }).join("") + "</div>";
-        if (v.difficiles) vals += '<div class="note" style="margin-top:6px">Difficiles :</div><div class="valeurs-liste difficiles">' + v.difficiles.map(function (x) { return "<span>" + texteValeur(x) + "</span>"; }).join("") + "</div>";
+        if (v.faciles) vals += '<div class="note">Simples :</div><div class="valeurs-liste">' + v.faciles.map(function (x) { return "<span>" + texteValeur(x) + "</span>"; }).join("") + "</div>";
+        if (v.difficiles) vals += '<div class="note" style="margin-top:6px">Moins simples (1 fois sur 5) :</div><div class="valeurs-liste difficiles">' + v.difficiles.map(function (x) { return "<span>" + texteValeur(x) + "</span>"; }).join("") + "</div>";
         if (v.liste) vals += v.liste.length && typeof v.liste[0] === "string"
           ? v.liste.map(function (x) { return "<div>" + echapper(x) + "</div>"; }).join("")
           : '<div class="valeurs-liste">' + v.liste.map(function (x) { return "<span>" + texteValeur(x) + "</span>"; }).join("") + "</div>";

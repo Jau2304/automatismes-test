@@ -41,12 +41,12 @@ const AUTOS_DERIVATION = (function () {
                   { si: "f(b) − f(a) (division oubliée)", message: "Il reste à diviser par {b} − {a}." },
                   { si: "l'opposé", message: "On soustrait dans le même ordre en haut et en bas : f({b}) − f({a}) et {b} − {a}." }],
         variantes: [
-          { nom: "Images données", cle: "valeurs", niveau: "facile",
+          { nom: "Images données", cle: "valeurs", poids: 2,
             enonces: ["On sait que f({a}) = {fa} et f({b}) = {fb}. Calculer le taux de variation de f entre {a} et {b}.",
                       "Les points A({a} ; {fa}) et B({b} ; {fb}) sont sur la courbe de f. Quelle est la pente de la sécante (AB) ?"] },
-          { nom: "f(x) = kx² + c", cle: "formule", niveau: "facile",
+          { nom: "f(x) = kx² + c", cle: "formule", poids: 2,
             enonces: ["Soit f(x) = {f}. Calculer le taux de variation de f entre {a} et {b}."] },
-          { nom: "f(x) = 1/x", cle: "inverse", niveau: "difficile",
+          { nom: "f(x) = 1/x", cle: "inverse",
             enonces: ["Soit f(x) = " + F(1, "x") + ". Calculer le taux de variation de f entre {a} et {b}."],
             consigne: "Donne un entier ou une fraction irréductible." }
         ]
@@ -97,12 +97,12 @@ const AUTOS_DERIVATION = (function () {
         enonces: ["On a tracé ci-dessous la courbe C<sub>f</sub> d'une fonction f et sa tangente T au point d'abscisse {a}. Déterminer f′({a})."],
         reponse: "{r}",
         variantes: [
-          { nom: "Tangente oblique", cle: "oblique", niveau: "facile", poids: 4,
+          { nom: "Tangente oblique", cle: "oblique", poids: 4,
             corrige: "La tangente passe par {p1} et {p2} : f′({a}) = {calcul} = <strong>{r}</strong>.",
             astuce: "Pars du point {p1} et avance de 1 vers la droite : la tangente {sens} de {abs}, donc f′({a}) = {r}.",
             erreurs: [{ si: "f(a)", message: "C'est f({a}), l'ordonnée du point. f′({a}) est la pente de la tangente." },
                       { si: "l'opposé", message: "Attention au signe : si la tangente descend (de gauche à droite), f′({a}) est négatif." }] },
-          { nom: "Tangente horizontale", cle: "horizontale", niveau: "difficile",
+          { nom: "Tangente horizontale", cle: "horizontale",
             corrige: "La tangente en {a} est horizontale : sa pente vaut 0, donc f′({a}) = <strong>0</strong>.",
             erreurs: [{ si: "f(a)", message: "C'est f({a}), l'ordonnée du point. La tangente est horizontale : f′({a}) = 0." }] }
         ]
@@ -156,9 +156,9 @@ const AUTOS_DERIVATION = (function () {
         erreurs: [{ si: "(x + a) au lieu de (x − a)", message: "C'est (x − a) : ici {xa}." },
                   { si: "f(a) et f′(a) inversés", message: "Le coefficient de x est f′({a}) = {m} (la pente), pas f({a})." }],
         variantes: [
-          { nom: "f(a) et f′(a) donnés", cle: "valeurs", niveau: "facile", poids: 2,
+          { nom: "f(a) et f′(a) donnés", cle: "valeurs", poids: 4,
             enonces: ["On sait que f({a}) = {fa} et f′({a}) = {m}. Déterminer l'équation réduite de la tangente à la courbe de f au point d'abscisse {a}."] },
-          { nom: "f donnée par une formule", cle: "polynome", niveau: "difficile",
+          { nom: "f donnée par une formule", cle: "polynome",
             enonces: ["Soit f(x) = {f}. Déterminer l'équation réduite de la tangente à la courbe de f au point d'abscisse {a}."],
             astuce: "Calcule d'abord f({a}), puis f′(x) et f′({a})." }
         ]
@@ -209,21 +209,21 @@ const AUTOS_DERIVATION = (function () {
         calculs: ["formule de dérivée usuelle"],
         trous: { f: "f(x)", d: "f′(x) (ou f′(a))", regle: "la règle utilisée", a: "a pour √x", ra: "√a" },
         variantes: [
-          { nom: "Constante et ax + b", cle: "affine", niveau: "facile",
+          { nom: "Constante et ax + b", cle: "affine", poids: 3,
             enonces: ["Soit f(x) = {f}. Déterminer f′(x)."], reponse: "{d}", consigne: "Écris seulement l'expression de f′(x).",
             corrige: "{regle} : f′(x) = <strong>{d}</strong>.",
             erreurs: [{ si: "la constante elle-même", message: "La dérivée d'une constante est 0." }] },
-          { nom: "x², x³, kx², kx³", cle: "puissance", niveau: "facile", poids: 2,
+          { nom: "x², x³, kx², kx³", cle: "puissance", poids: 6,
             enonces: ["Soit f(x) = {f}. Déterminer f′(x)."], reponse: "{d}", consigne: "Écris seulement l'expression de f′(x).",
             corrige: "{regle} : f′(x) = <strong>{d}</strong>.",
             erreurs: [{ si: "exposant non diminué (nxⁿ)", message: "(x<sup>n</sup>)′ = n x<sup>n−1</sup> : l'exposant diminue de 1." },
                       { si: "coefficient n oublié (xⁿ⁻¹)", message: "(x<sup>n</sup>)′ = n x<sup>n−1</sup> : l'exposant descend devant." }] },
-          { nom: "k/x", cle: "inverse", niveau: "difficile",
+          { nom: "k/x", cle: "inverse",
             enonces: ["Soit f(x) = {f} pour x ≠ 0. Déterminer f′(x)."], reponse: "{d}", consigne: "Écris seulement l'expression de f′(x).",
             corrige: "{regle} : f′(x) = <strong>{d}</strong>.",
             erreurs: [{ si: "signe oublié", message: "(1/x)′ = −1/x² : il y a un signe moins." },
                       { si: "k/x² … sans carré (−k/x)", message: "Au dénominateur, c'est x²." }] },
-          { nom: "√x en un point", cle: "racine", niveau: "difficile",
+          { nom: "√x en un point", cle: "racine",
             enonces: ["Soit f(x) = √x. Calculer f′({a})."], reponse: "{d}", consigne: "Donne une fraction irréductible.",
             corrige: "f′(x) = " + F(1, "2√x") + ", donc f′({a}) = " + F(1, "2 × {ra}") + " = <strong>{dHTML}</strong>.",
             erreurs: [{ si: "1/(2a) (racine oubliée)", message: "C'est 2√{a} = 2 × {ra} au dénominateur, pas 2 × {a}." },
@@ -287,17 +287,17 @@ const AUTOS_DERIVATION = (function () {
         calculs: ["dérivée terme par terme"],
         trous: { f: "f(x)", d: "f′(x)", a: "le point", calcul: "le calcul de f′(a)", r: "f′(a)" },
         variantes: [
-          { nom: "Degré 2", cle: "deg2", niveau: "facile",
+          { nom: "Degré 2", cle: "deg2", poids: 8,
             enonces: ["Soit f(x) = {f}. Déterminer f′(x)."], reponse: "{d}", consigne: "Écris seulement l'expression de f′(x), réduite.",
             corrige: "On dérive terme par terme : f′(x) = <strong>{d}</strong>.",
             erreurs: [{ si: "constante gardée", message: "La dérivée de la constante est 0 : elle disparaît." },
                       { si: "ax² dérivé en ax", message: "(ax²)′ = 2ax : n'oublie pas le 2." }] },
-          { nom: "Degré 3", cle: "deg3", niveau: "difficile",
+          { nom: "Degré 3", cle: "deg3",
             enonces: ["Soit f(x) = {f}. Déterminer f′(x)."], reponse: "{d}", consigne: "Écris seulement l'expression de f′(x), réduite.",
             corrige: "On dérive terme par terme : f′(x) = <strong>{d}</strong>.",
             erreurs: [{ si: "constante gardée", message: "La dérivée de la constante est 0 : elle disparaît." },
                       { si: "exposants non descendus", message: "(x<sup>n</sup>)′ = n x<sup>n−1</sup> : l'exposant descend devant." }] },
-          { nom: "Nombre dérivé f′(a)", cle: "valeur", niveau: "difficile",
+          { nom: "Nombre dérivé f′(a)", cle: "valeur",
             enonces: ["Soit f(x) = {f}. Calculer f′({a})."], reponse: "{r}",
             corrige: "f′(x) = {d}, donc f′({a}) = {calcul} = <strong>{r}</strong>.",
             erreurs: [{ si: "f(a)", message: "C'est f({a}). On demande f′({a}) : il faut dériver d'abord." }] }
@@ -346,15 +346,15 @@ const AUTOS_DERIVATION = (function () {
         reponse: "{d}",
         consigne: "Écris seulement l'expression de f′(x) (toute écriture juste est acceptée).",
         variantes: [
-          { nom: "Produit (ax + b)(cx + d)", cle: "produit", niveau: "facile",
+          { nom: "Produit (ax + b)(cx + d)", cle: "produit", poids: 8,
             corrige: "u = {u}, u′ = {up} ; v = {v}, v′ = {vp}. f′(x) = u′v + uv′ = {detail} = <strong>{d}</strong>.",
             astuce: "Ici, on peut aussi développer f(x) d'abord, puis dériver le polynôme.",
             erreurs: [{ si: "u′ × v′", message: "(uv)′ n'est pas u′ × v′ : c'est u′v + uv′." }] },
-          { nom: "Inverse 1/(ax + b)", cle: "inverse", niveau: "difficile",
+          { nom: "Inverse 1/(ax + b)", cle: "inverse",
             corrige: "Avec v = {v} et v′ = {vp} : f′(x) = −" + F("v′", "v²") + " = <strong>{dHTML}</strong>.",
             erreurs: [{ si: "signe oublié", message: "(1/v)′ = −v′/v² : il y a un signe moins." },
                       { si: "v′ oublié (−1/v²)", message: "(1/v)′ = −v′/v² : il faut multiplier par v′ = {vp}." }] },
-          { nom: "Quotient (ax + b)/(cx + d)", cle: "quotient", niveau: "difficile",
+          { nom: "Quotient (ax + b)/(cx + d)", cle: "quotient",
             corrige: "u = {u}, u′ = {up} ; v = {v}, v′ = {vp}. f′(x) = " + F("u′v − uv′", "v²") + " = {detail} = <strong>{dHTML}</strong>.",
             erreurs: [{ si: "u′v + uv′ au numérateur", message: "Pour un quotient, c'est u′v MOINS uv′." },
                       { si: "u′/v′", message: "(u/v)′ n'est pas u′/v′ : utilise (u′v − uv′)/v²." }] }
@@ -411,9 +411,9 @@ const AUTOS_DERIVATION = (function () {
         erreurs: [{ si: "f(a) + f′(a)", message: "Il faut multiplier f′({a}) par h = {h}." },
                   { si: "f(a) × h + f′(a) (rôles inversés)", message: "C'est f(a) + h × f′(a) : h multiplie le nombre dérivé." }],
         variantes: [
-          { nom: "f(a) et f′(a) donnés", cle: "valeurs", niveau: "facile", poids: 2,
+          { nom: "f(a) et f′(a) donnés", cle: "valeurs", poids: 4,
             enonces: ["On sait que f({a}) = {fa} et f′({a}) = {m}. Donner une valeur approchée de f({ah})."] },
-          { nom: "f donnée par une formule", cle: "polynome", niveau: "difficile",
+          { nom: "f donnée par une formule", cle: "polynome",
             enonces: ["Soit f(x) = {f}. En utilisant le nombre dérivé en {a}, donner une valeur approchée de f({ah})."] }
         ]
       },

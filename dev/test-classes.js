@@ -17,7 +17,7 @@ const N = Number(process.env.N || 300);
 let pb = 0, total = 0;
 for (const c of C) { let n = 0; c.themes.forEach(t => n += t.automatismes.length); console.log(c.id, c.themes.length, 'thèmes,', n, 'automatismes'); }
 for (const c of C) for (const th of c.themes) for (const a of th.automatismes) {
-  if (a.actif === false) continue;
+  if (a.actif === false || a.bientot) continue;
   for (let i = 0; i < N; i++) {
     let q;
     try { q = prep(a.generer(), th, a); } catch (e) { pb++; console.log('EXCEPTION', c.id, a.id, e.message); break; }
@@ -25,13 +25,14 @@ for (const c of C) for (const th of c.themes) for (const a of th.automatismes) {
     if (!q.variante) { pb++; if (pb < 20) console.log('SANS VARIANTE', c.id, a.id); }
     const txt = q.enonce + q.explication + (q.astuce || '') + q.reponseAffichee + (q.consigne || '') + q.erreurs.map(e => e[1]).join('');
     if (/NaN|undefined|Infinity|\bnull\b|\{\w+\}/.test(txt)) { pb++; if (pb < 20) console.log('TEXTE', c.id, a.id, sansB(txt).slice(0, 200)); }
-    const s = q.type === 'choix' ? sansB(q.reponseAffichee) : versSaisie(q.reponseAffichee);
+    const s = q.saisieAttendue !== undefined ? q.saisieAttendue : q.type === 'choix' ? sansB(q.reponseAffichee) : versSaisie(q.reponseAffichee);
     const r = M.verifier(s, q);
     if (!r.valide || !r.ok) { pb++; if (pb < 20) console.log('REFUS', c.id, a.id, JSON.stringify(s), r.message || ''); }
     // forme des erreurs reconnues
     for (const e of q.erreurs) {
       const okForme = q.type === 'couple' ? Array.isArray(e[0]) && e[0].length === 2 && e[0].every(x => typeof x === 'number')
         : q.type === 'solutions' ? Array.isArray(e[0]) && e[0].every(x => typeof x === 'number')
+        : q.type === 'deux' ? Array.isArray(e[0]) && e[0].length === 2 && e[0].every(l => l === null || (Array.isArray(l) && l.every(x => typeof x === 'number')))
         : q.type === 'expression' ? typeof e[0] === 'function'
         : q.type === 'choix' ? q.choix.indexOf(e[0]) >= 0
         : q.type === 'intervalle' ? Array.isArray(e[0]) : typeof e[0] === 'number';

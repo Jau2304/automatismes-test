@@ -45,21 +45,21 @@ const AUTOS_SUITES_AG = (function () {
         reponse: "{r}",
         corrige: "{calcul} = <strong>{r}</strong>.",
         variantes: [
-          { nom: "Arithmétique, deux termes consécutifs", cle: "arith-termes", niveau: "facile",
+          { nom: "Arithmétique, deux termes consécutifs", cle: "arith-termes",
             enonces: ["La suite (u<sub>n</sub>) est arithmétique, avec u<sub>0</sub> = {u0} et u<sub>1</sub> = {u1}. Quelle est sa raison ?"],
             erreurs: [{ si: "u_0 − u_1", message: "La raison est u<sub>1</sub> − u<sub>0</sub> (le terme suivant moins le précédent)." },
                       { si: "u_1 ÷ u_0", message: "Pour une suite arithmétique, on soustrait (on ne divise pas)." }] },
-          { nom: "Géométrique, deux termes consécutifs", cle: "geo-termes", niveau: "facile",
+          { nom: "Géométrique, deux termes consécutifs", cle: "geo-termes",
             enonces: ["La suite (u<sub>n</sub>) est géométrique, avec u<sub>0</sub> = {u0} et u<sub>1</sub> = {u1}. Quelle est sa raison ?"],
             erreurs: [{ si: "u_1 − u_0", message: "Pour une suite géométrique, on divise : q = u<sub>1</sub> ÷ u<sub>0</sub>." },
                       { si: "u_0 ÷ u_1", message: "C'est u<sub>1</sub> ÷ u<sub>0</sub> (le suivant divisé par le précédent)." }] },
-          { nom: "Raison lue sur une formule explicite", cle: "explicite", niveau: "facile",
+          { nom: "Raison lue sur une formule explicite", cle: "explicite",
             enonces: ["La suite (u<sub>n</sub>) est définie par u<sub>n</sub> = {donnee}. C'est une suite {nature} : quelle est sa raison ?"],
             erreurs: [{ si: "le premier terme", message: "C'est le premier terme u<sub>0</sub>. La raison est {aide}." }] },
-          { nom: "Raison lue sur une relation de récurrence", cle: "recurrence", niveau: "facile",
+          { nom: "Raison lue sur une relation de récurrence", cle: "recurrence",
             enonces: ["La suite (u<sub>n</sub>) est définie par u<sub>0</sub> = {u0} et u<sub>n+1</sub> = {donnee}. Quelle est sa raison ?"],
             erreurs: [] },
-          { nom: "Arithmétique, deux termes éloignés", cle: "ecart", niveau: "difficile",
+          { nom: "Arithmétique, deux termes éloignés", cle: "ecart",
             enonces: ["La suite (u<sub>n</sub>) est arithmétique, avec {up} et {um}. Quelle est sa raison ?"],
             astuce: "Entre u<sub>{p}</sub> et u<sub>{m}</sub>, il y a {nb} « pas » de raison r.",
             erreurs: [{ si: "différence non divisée", message: "Entre ces deux termes il y a {nb} pas de r : il faut diviser la différence par {nb}." }] }
@@ -130,9 +130,9 @@ const AUTOS_SUITES_AG = (function () {
         corrige: "{raison} : la suite est <strong>{nature}</strong>.",
         erreurs: [{ si: "arithmétique au lieu de géométrique (ou l'inverse)", message: "Arithmétique : on ajoute toujours le même nombre. Géométrique : on multiplie toujours par le même nombre." }],
         variantes: [
-          { nom: "Premiers termes donnés", cle: "termes", niveau: "facile",
+          { nom: "Premiers termes donnés", cle: "termes", poids: 4,
             enonces: ["Les premiers termes d'une suite sont {donnee}. Cette suite semble-t-elle arithmétique, géométrique, ou ni l'un ni l'autre ?"] },
-          { nom: "Formule donnée", cle: "formule", niveau: "difficile",
+          { nom: "Formule donnée", cle: "formule",
             enonces: ["La suite (u<sub>n</sub>) est définie par {donnee}. Est-elle arithmétique, géométrique, ou ni l'un ni l'autre ?"] }
         ]
       },
@@ -192,15 +192,15 @@ const AUTOS_SUITES_AG = (function () {
         reponse: "u<sub>n</sub> = {rep}",
         corrige: "{forme}, donc <strong>u<sub>n</sub> = {rep}</strong>.",
         variantes: [
-          { nom: "Arithmétique depuis u_0", cle: "arith-0", niveau: "facile", poids: 2,
+          { nom: "Arithmétique depuis u_0", cle: "arith-0", poids: 4,
             erreurs: [{ si: "u_0 × r^n (formule géométrique)", message: "Pour une suite arithmétique, on ajoute : u<sub>n</sub> = u<sub>0</sub> + nr." },
                       { si: "r + u_0 × n (rôles inversés)", message: "u<sub>0</sub> est le nombre seul, r est le coefficient de n." }] },
-          { nom: "Géométrique depuis u_0", cle: "geo-0", niveau: "facile", poids: 2,
+          { nom: "Géométrique depuis u_0", cle: "geo-0", poids: 4,
             erreurs: [{ si: "u_0 + nq (formule arithmétique)", message: "Pour une suite géométrique, on multiplie : u<sub>n</sub> = u<sub>0</sub> × q<sup>n</sup>." },
                       { si: "(u_0 × q)^n", message: "Seul q est à la puissance n : u<sub>0</sub> × q<sup>n</sup>." }] },
-          { nom: "Arithmétique depuis u_1", cle: "arith-1", niveau: "difficile",
+          { nom: "Arithmétique depuis u_1", cle: "arith-1",
             erreurs: [{ si: "u_1 + nr", message: "La suite commence à u<sub>1</sub> : u<sub>n</sub> = u<sub>1</sub> + (n − 1)r." }] },
-          { nom: "Géométrique depuis u_1", cle: "geo-1", niveau: "difficile",
+          { nom: "Géométrique depuis u_1", cle: "geo-1",
             erreurs: [{ si: "u_1 × q^n", message: "La suite commence à u<sub>1</sub> : u<sub>n</sub> = u<sub>1</sub> × q<sup>n−1</sup>." }] }
         ]
       },
@@ -252,12 +252,12 @@ const AUTOS_SUITES_AG = (function () {
         reponse: "{r}",
         corrige: "{calcul} = <strong>{r}</strong>.",
         variantes: [
-          { nom: "Arithmétique depuis u_0", cle: "arith", niveau: "facile", poids: 2,
+          { nom: "Arithmétique depuis u_0", cle: "arith", poids: 8,
             erreurs: [{ si: "u_0 + (n − 1)r", message: "De u<sub>0</sub> à u<sub>{n}</sub>, il y a {n} pas de r (pas {nm1})." }] },
-          { nom: "Géométrique depuis u_0", cle: "geo", niveau: "facile",
+          { nom: "Géométrique depuis u_0", cle: "geo", poids: 4,
             erreurs: [{ si: "u_0 + n × q (formule arithmétique)", message: "Suite géométrique : on multiplie, u<sub>n</sub> = u<sub>0</sub> × q<sup>n</sup>." },
                       { si: "u_0 × q^(n−1)", message: "De u<sub>0</sub> à u<sub>{n}</sub>, on multiplie {n} fois par q." }] },
-          { nom: "Arithmétique depuis u_p", cle: "arith-p", niveau: "difficile",
+          { nom: "Arithmétique depuis u_p", cle: "arith-p", poids: 3,
             erreurs: [{ si: "u_p + n × r", message: "On part de u<sub>{p}</sub> : il y a {n} − {p} = {ecart} pas de r." }] }
         ]
       },
@@ -311,9 +311,9 @@ const AUTOS_SUITES_AG = (function () {
         corrige: "{raison} : la suite est <strong>{sens}</strong>.",
         erreurs: [{ si: "une autre réponse", message: "{raison}." }],
         variantes: [
-          { nom: "Arithmétique", cle: "arith", niveau: "facile" },
-          { nom: "Géométrique, u_0 > 0, q > 0", cle: "geo", niveau: "facile", poids: 2 },
-          { nom: "Géométrique, u_0 < 0 ou q < 0", cle: "piege", niveau: "difficile" }
+          { nom: "Arithmétique", cle: "arith", poids: 4 },
+          { nom: "Géométrique, u_0 > 0, q > 0", cle: "geo", poids: 8 },
+          { nom: "Géométrique, u_0 < 0 ou q < 0", cle: "piege", poids: 3 }
         ]
       },
       generer(opts) {
@@ -366,11 +366,11 @@ const AUTOS_SUITES_AG = (function () {
         reponse: "{r}",
         corrige: "{calcul} = <strong>{r}</strong>.",
         variantes: [
-          { nom: "1 + 2 + … + n", cle: "entiers", niveau: "facile",
+          { nom: "1 + 2 + … + n", cle: "entiers", poids: 4,
             enonces: ["Calculer la somme {somme}."],
             erreurs: [{ si: "n(n − 1)/2", message: "La formule est n(n + 1) ÷ 2." },
                       { si: "n(n + 1) (division oubliée)", message: "N'oublie pas de diviser par 2." }] },
-          { nom: "Termes d'une suite arithmétique", cle: "suite", niveau: "difficile",
+          { nom: "Termes d'une suite arithmétique", cle: "suite",
             enonces: ["La suite (u<sub>n</sub>) est arithmétique de premier terme u<sub>0</sub> = {u0} et de raison {raison}. Calculer u<sub>0</sub> + u<sub>1</sub> + … + u<sub>{m}</sub>."],
             astuce: "De u<sub>0</sub> à u<sub>{m}</sub>, il y a {nb} termes.",
             erreurs: [{ si: "nombre de termes − 1", message: "De u<sub>0</sub> à u<sub>{m}</sub>, il y a {nb} termes (pas {m})." }] }
@@ -414,9 +414,9 @@ const AUTOS_SUITES_AG = (function () {
         corrige: "{calcul} = <strong>{r}</strong>.",
         erreurs: [{ si: "exposant n au lieu de n + 1", message: "L'exposant du haut est n + 1 = {n1} (le nombre de termes)." }],
         variantes: [
-          { nom: "1 + q + … + qⁿ", cle: "un", niveau: "facile",
+          { nom: "1 + q + … + qⁿ", cle: "un", poids: 4,
             enonces: ["Calculer la somme {somme}."] },
-          { nom: "u_0 + u_1 + … + u_n", cle: "u0", niveau: "difficile",
+          { nom: "u_0 + u_1 + … + u_n", cle: "u0",
             enonces: ["Calculer la somme {somme}."],
             astuce: "On factorise par le premier terme : {somme} = {u0} × (1 + {q} + … + {q}<sup>{n}</sup>)." }
         ]
@@ -454,11 +454,11 @@ const AUTOS_SUITES_AG = (function () {
         calculs: ["raison : la variation fixe, ou le coefficient multiplicateur 1 ± t/100"],
         trous: { situation: "la phrase", nature: "arithmétique / géométrique", raisonV: "la raison", justification: "pourquoi" },
         variantes: [
-          { nom: "Quel type de suite ?", cle: "nature", niveau: "facile",
+          { nom: "Quel type de suite ?", cle: "nature", poids: 4,
             enonces: ["{situation} On note u<sub>n</sub> {quoi} au bout de n {periodes}. Quelle est la nature de la suite (u<sub>n</sub>) ?"], reponse: "{nature}",
             corrige: "{justification} : la suite est <strong>{nature}</strong>.",
             erreurs: [{ si: "l'autre", message: "Ajouter un même nombre : arithmétique. Multiplier par un même nombre (pourcentage) : géométrique." }] },
-          { nom: "Quelle raison ?", cle: "raison", niveau: "difficile",
+          { nom: "Quelle raison ?", cle: "raison",
             enonces: ["{situation} On note u<sub>n</sub> {quoi} au bout de n {periodes}. La suite (u<sub>n</sub>) est {nature} : quelle est sa raison ?"], reponse: "{raisonV}",
             corrige: "{justification} : la raison est <strong>{raisonV}</strong>.",
             erreurs: [{ si: "le pourcentage seul (3 au lieu de 1,03)", message: "La raison est le coefficient multiplicateur : {raisonV}." },

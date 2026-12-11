@@ -39,19 +39,19 @@ const AUTOS_SUITES = (function () {
         erreurs: [{ si: "u_(rang − 1)", message: "C'est {avant} : attention au rang, on remplace n par {r}." },
                   { si: "u_(rang + 1)", message: "C'est {apres} : attention au rang, on remplace n par {r}." }],
         variantes: [
-          { nom: "u_n = an + b", cle: "affine", niveau: "facile", poids: 3 },
-          { nom: "u_n = n² + b", cle: "carre", niveau: "facile", poids: 2 },
-          { nom: "u_n = an² + bn + c", cle: "complet", niveau: "difficile" },
-          { nom: "u_n = k × 2ⁿ", cle: "puissance", niveau: "difficile" },
-          { nom: "u_n = (an + b) / (n + c)", cle: "quotient", niveau: "difficile",
+          { nom: "u_n = an + b", cle: "affine", poids: 9 },
+          { nom: "u_n = n² + b", cle: "carre", poids: 6 },
+          { nom: "u_n = an² + bn + c", cle: "complet" },
+          { nom: "u_n = k × 2ⁿ", cle: "puissance" },
+          { nom: "u_n = (an + b) / (n + c)", cle: "quotient",
             consigne: "Donne un entier ou une fraction irréductible." },
-          { nom: "u_n = k × qⁿ + c", cle: "puissance-affine", niveau: "difficile" }
+          { nom: "u_n = k × qⁿ + c", cle: "puissance-affine" }
         ]
       },
       generer(opts) {
         opts = opts || {};
         const t = tirerVariante(this.modele, opts), v = t.V.cle;
-        const r = t.difficile ? entier(1, 6) : entier(0, 10);
+        const r = t.rares ? entier(1, 6) : entier(0, 10);
         let formule, f, calcul;
         if (v === "quotient") {
           const a = nz(-4, 5), b = nz(-9, 9), c = entier(1, 5);
@@ -100,9 +100,9 @@ const AUTOS_SUITES = (function () {
         <p class="piege"><strong>Piège</strong> : u<sub>n+1</sub> est le terme <strong>suivant</strong> u<sub>n</sub>, pas u<sub>n</sub> + 1.</p>`,
       modele: {
         valeurs: {
-          relation: { role: "u_(n+1) = a × u_n + b", liste: ["« ajout » : a = 1, b de −9 à 9 non nul", "« fois » : a parmi 2, 3, −2 et b = 0", "« affine » : a = 2 ou 3, b de −5 à 5 non nul", "« avec n » (difficile) : u_(n+1) = u_n + kn + b, k de −3 à 3 et b de −5 à 5 non nuls", "« carré » (difficile) : u_(n+1) = u_n² − c, c de 1 à 6, u_0 de −3 à 3"] },
-          depart: { role: "premier terme", liste: ["u_0 de −5 à 8, non nul (en difficile, une fois sur deux, la suite commence à u_1)"] },
-          cible: { role: "terme demandé", liste: ["2 termes après le premier (facile), 3 termes (difficile)"] },
+          relation: { role: "u_(n+1) = a × u_n + b", liste: ["« ajout » : a = 1, b de −9 à 9 non nul", "« fois » : a parmi 2, 3, −2 et b = 0", "« affine » : a = 2 ou 3, b de −5 à 5 non nul", "« avec n » : u_(n+1) = u_n + kn + b, k de −3 à 3 et b de −5 à 5 non nuls", "« carré » : u_(n+1) = u_n² − c, c de 1 à 6, u_0 de −3 à 3"] },
+          depart: { role: "premier terme", liste: ["u_0 de −5 à 8, non nul (une fois sur dix, la suite commence à u_1)"] },
+          cible: { role: "terme demandé", liste: ["2 termes après le premier (4 fois sur 5), 3 termes (1 fois sur 5)"] },
           condition: { role: "condition", liste: ["tous les termes calculés restent entre −300 et 300"] }
         },
         calculs: ["les termes sont calculés un par un"],
@@ -114,12 +114,12 @@ const AUTOS_SUITES = (function () {
         erreurs: [{ si: "le terme précédent", message: "C'est {avant} : il faut appliquer la relation une fois de plus." },
                   { si: "le terme suivant", message: "C'est {apres} : tu as appliqué la relation une fois de trop." }],
         variantes: [
-          { nom: "u_(n+1) = u_n + b", cle: "ajout" },
-          { nom: "u_(n+1) = a × u_n", cle: "fois" },
-          { nom: "u_(n+1) = a × u_n + b", cle: "affine" },
-          { nom: "u_(n+1) = u_n + an + b (avec n)", cle: "avec-n", niveau: "difficile",
+          { nom: "u_(n+1) = u_n + b", cle: "ajout", poids: 6 },
+          { nom: "u_(n+1) = a × u_n", cle: "fois", poids: 6 },
+          { nom: "u_(n+1) = a × u_n + b", cle: "affine", poids: 6 },
+          { nom: "u_(n+1) = u_n + an + b (avec n)", cle: "avec-n",
             astuce: "Attention : dans la relation, n est le rang du terme qu'on utilise (pour calculer u<sub>2</sub>, on prend n = 1)." },
-          { nom: "u_(n+1) = u_n² − c", cle: "carre", niveau: "difficile" }
+          { nom: "u_(n+1) = u_n² − c", cle: "carre" }
         ]
       },
       generer(opts) {
@@ -147,8 +147,8 @@ const AUTOS_SUITES = (function () {
             relation = (a === 1 ? U("n") : nombre(a) + U("n")) + (b ? plusB(b) : "");
             ligne = function (u) { return (a === 1 ? "" : nombre(a) + " × ") + rel(u) + (b ? plusB(b) : ""); };
           }
-          const debut = t.difficile && Math.random() < 0.5 ? 1 : 0;
-          const u0 = forme === "carre" ? nz(-3, 3) : nz(-5, 8), cible = debut + (t.difficile ? 3 : 2);
+          const debut = t.rares && Math.random() < 0.5 ? 1 : 0;
+          const u0 = forme === "carre" ? nz(-3, 3) : nz(-5, 8), cible = debut + (t.rares ? 3 : 2);
           const vals = [u0];
           for (let i = 0; i < cible - debut; i++) vals.push(suivant(vals[i], debut + i));
           if (vals.some(function (w) { return Math.abs(w) > 300; })) continue;
@@ -258,41 +258,41 @@ const AUTOS_SUITES = (function () {
         enonces: ["{qui} compte {u0} {quoi} en 2026. On suppose que {phrase} On note u<sub>n</sub> le nombre {deQuoi} en 2026 + n. Exprimer u<sub>n+1</sub> en fonction de u<sub>n</sub>."],
         reponse: "u<sub>n+1</sub> = {rep}",
         variantes: [
-          { nom: "Hausse en %", cle: "hausse", niveau: "facile",
+          { nom: "Hausse en %", cle: "hausse", poids: 3,
             corrige: "Augmenter de {p} revient à multiplier par {cm} : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             astuce: "Pourcentage → coefficient multiplicateur : on multiplie u<sub>n</sub>.",
             erreurs: [{ si: "u + p", message: "Augmenter de {p} n'est pas ajouter {pNombre} : on multiplie par {cm}." },
                       { si: "(p/100) × u", message: "C'est seulement la variation ({p} de u<sub>n</sub>). Le coefficient multiplicateur est {cm}." },
                       { si: "u + p/100", message: "On multiplie par {cm}, on n'ajoute pas {pDecimal}." }] },
-          { nom: "Baisse en %", cle: "baisse", niveau: "facile",
+          { nom: "Baisse en %", cle: "baisse", poids: 3,
             corrige: "Diminuer de {p} revient à multiplier par {cm} : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             astuce: "Pourcentage → coefficient multiplicateur : on multiplie u<sub>n</sub>.",
             erreurs: [{ si: "u − p", message: "Diminuer de {p} n'est pas retirer {pNombre} : on multiplie par {cm}." },
                       { si: "(p/100) × u", message: "C'est seulement la variation ({p} de u<sub>n</sub>). Le coefficient multiplicateur est {cm}." },
                       { si: "u − p/100", message: "On multiplie par {cm}, on n'ajoute pas −{pDecimal}." }] },
-          { nom: "Ajout d'un nombre fixe", cle: "ajout", niveau: "facile",
+          { nom: "Ajout d'un nombre fixe", cle: "ajout", poids: 3,
             corrige: "Chaque année on ajoute {k} : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             erreurs: [{ si: "(1 + k/100) × u", message: "Ici, c'est un nombre fixe ({k}), pas un pourcentage : on ajoute {k}." },
                       { si: "u − k", message: "Attention au signe : on ajoute {k}." }] },
-          { nom: "Retrait d'un nombre fixe", cle: "retrait", niveau: "facile",
+          { nom: "Retrait d'un nombre fixe", cle: "retrait", poids: 3,
             corrige: "Chaque année on retire {k} : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             erreurs: [{ si: "(1 − k/100) × u", message: "Ici, c'est un nombre fixe ({k}), pas un pourcentage : on retire {k}." },
                       { si: "u + k", message: "Attention au signe : on retire {k}." }] },
-          { nom: "Baisse en % puis ajout", cle: "mixte", niveau: "difficile",
+          { nom: "Baisse en % puis ajout", cle: "mixte",
             corrige: "Perdre {p} revient à multiplier par {cm}, puis on ajoute {k} : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             astuce: "Pourcentage → coefficient multiplicateur : on multiplie u<sub>n</sub>.",
             erreurs: [{ si: "u − p + k", message: "Une perte de {p} se traduit par une multiplication par {cm}, pas par « − {pNombre} »." },
                       { si: "cm × (u + k)", message: "L'ordre compte : d'abord la baisse de {p}, puis l'ajout de {k}." }] },
-          { nom: "Hausse en % puis ajout", cle: "hausse-ajout", niveau: "difficile",
+          { nom: "Hausse en % puis ajout", cle: "hausse-ajout",
             corrige: "Augmenter de {p} revient à multiplier par {cm}, puis on ajoute {k} : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             astuce: "Deux étapes : d'abord le pourcentage (on multiplie u<sub>n</sub>), puis le nombre fixe (on l'ajoute).",
             erreurs: [{ si: "u + p + k", message: "Une hausse de {p} se traduit par une multiplication par {cm}." },
                       { si: "cm × (u + k)", message: "L'ordre compte : d'abord la hausse de {p}, puis l'ajout de {k}." }] },
-          { nom: "Retrait fixe puis baisse en %", cle: "retrait-pourcentage", niveau: "difficile",
+          { nom: "Retrait fixe puis baisse en %", cle: "retrait-pourcentage",
             corrige: "On retire d'abord {k}, ce qui donne u<sub>n</sub> − {k}, puis on multiplie par {cm} : <strong>u<sub>n+1</sub> = {rep}</strong> (soit {repDev}).",
             astuce: "Quand le pourcentage s'applique après le retrait, il porte sur (u<sub>n</sub> − {k}) : il faut des parenthèses.",
             erreurs: [{ si: "cm × u − k (ordre inversé)", message: "Ici on retire {k} d'abord : le pourcentage s'applique à u<sub>n</sub> − {k}, avec des parenthèses." }] },
-          { nom: "Doublement", cle: "double", niveau: "difficile",
+          { nom: "Doublement", cle: "double",
             corrige: "Doubler, c'est multiplier par 2 : <strong>u<sub>n+1</sub> = {rep}</strong>.",
             erreurs: [{ si: "u + 2", message: "Doubler, c'est multiplier par 2, pas ajouter 2." },
                       { si: "u²", message: "Doubler, c'est multiplier par 2, pas élever au carré." }] }
@@ -372,13 +372,13 @@ const AUTOS_SUITES = (function () {
         corrige: "{calcul}u<sub>n+1</sub> − u<sub>n</sub> = {diff}, qui est {signe} pour tout entier n ≥ 0{raison}. La suite est donc <strong>{sens}</strong>.",
         erreurs: [{ si: "l'inverse", message: "Regarde le signe de u<sub>n+1</sub> − u<sub>n</sub> : {diff} est {signe}." }],
         variantes: [
-          { nom: "Différence donnée", cle: "difference", niveau: "facile",
+          { nom: "Différence donnée", cle: "difference", poids: 4,
             enonces: ["Pour tout entier naturel n, u<sub>n+1</sub> − u<sub>n</sub> = {diff}. Quel est le sens de variation de la suite (u<sub>n</sub>) ?"] },
-          { nom: "u_n = an + b", cle: "affine", niveau: "facile",
+          { nom: "u_n = an + b", cle: "affine", poids: 4,
             enonces: ["La suite (u<sub>n</sub>) est définie pour tout entier naturel n par u<sub>n</sub> = {donnee}. Quel est son sens de variation ?"] },
-          { nom: "Récurrence u_(n+1) = u_n + …", cle: "recurrence", niveau: "difficile",
+          { nom: "Récurrence u_(n+1) = u_n + …", cle: "recurrence",
             enonces: ["La suite (u<sub>n</sub>) est définie par u<sub>0</sub> = {u0} et, pour tout entier naturel n, u<sub>n+1</sub> = {donnee}. Quel est son sens de variation ?"] },
-          { nom: "u_n = ±n² + bn + c", cle: "carre", niveau: "difficile",
+          { nom: "u_n = ±n² + bn + c", cle: "carre",
             enonces: ["La suite (u<sub>n</sub>) est définie pour tout entier naturel n par u<sub>n</sub> = {donnee}. Quel est son sens de variation ?"] }
         ]
       },

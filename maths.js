@@ -445,14 +445,41 @@ const M = (function () {
     const s = normaliser(brut);
     const lettres = q.lettres || ["x"];
 
+    if (q.type === "deux") {
+      // deux listes de solutions séparées par « | » (par ex. valeurs interdites | solutions)
+      const morceaux = String(saisie || "").split("|");
+      if (morceaux.length !== 2 || q.parties.some(function (_, i) { return !(morceaux[i] || "").trim(); })) {
+        return { valide: false, message: "Remplis les deux cases (touche ∅ si une liste est vide)." };
+      }
+      const r = q.parties.map(function (pa, i) {
+        return verifier(morceaux[i], { type: "solutions", reponse: pa.reponse, avecRacine: q.avecRacine });
+      });
+      for (let i = 0; i < r.length; i++) if (!r[i].valide) return { valide: false, message: q.parties[i].titre + " : " + r[i].message };
+      return { valide: true, ok: r.every(function (x) { return x.ok; }), parties: r };
+    }
+
     if (q.type === "solutions") {
       if (s === "∅") return { valide: true, ok: q.reponse.length === 0, valeurs: [] };
       const parties = s.replace(/[{}]/g, "").split(";").filter(function (x) { return x !== ""; });
-      const valeurs = parties.map(function (x) { return lireNombreSimple(x, true); });
+      // avecRacine : une solution peut s'écrire avec √ (valeur exacte simplifiée exigée)
+      const valeurs = parties.map(function (x) {
+        const v = lireNombreSimple(x, true);
+        if (v !== null || !q.avecRacine) return v;
+        try { const f = analyser(x, []), w = f({}); return isFinite(w) ? w : null; } catch (e) { return null; }
+      });
       if (!parties.length || valeurs.some(function (v) { return v === null; })) {
-        return { valide: false, message: "Écris chaque solution (un nombre ou une fraction), séparées par « ; »." };
+        return { valide: false, message: q.avecRacine ? "Écris chaque solution (un nombre, une fraction ou une valeur exacte avec √), séparées par « ; »."
+          : "Écris chaque solution (un nombre ou une fraction), séparées par « ; »." };
       }
-      return { valide: true, ok: memeListe(valeurs, q.reponse), valeurs: valeurs };
+      const ok = memeListe(valeurs, q.reponse);
+      if (ok && q.avecRacine) {
+        for (const x of parties) {
+          if (x.indexOf("√") < 0) continue;
+          const pb = controleForme(x, "racine");
+          if (pb) return { valide: false, message: pb };
+        }
+      }
+      return { valide: true, ok: ok, valeurs: valeurs };
     }
 
     if (q.type === "choix") {

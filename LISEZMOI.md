@@ -52,8 +52,7 @@ Dans `classes.js`, une classe compose ses thèmes avec les automatismes de la ba
 - `tous(AUTOS_PROPORTIONS)` : tous ceux d'un fichier ;
 - `pris(AUTOS_FONCTIONS_AFFINES, ["aff-coefficients", "aff-signe"])` : seulement certains ;
 - `regle(automatisme, { … })` : avec des réglages propres à cette classe
-  (titre, part de questions difficiles, variantes retirées ou passées en facile/difficile,
-  poids). Le mode d'emploi est en commentaire au-dessus de la fonction `regle`.
+  (titre, variantes retirées, poids des variantes). Le mode d'emploi est en commentaire au-dessus de la fonction `regle`.
 
 Un même automatisme peut ainsi apparaître dans plusieurs classes,
 avec des réglages différents, sans être recopié.
@@ -63,12 +62,14 @@ avec des réglages différents, sans être recopié.
 Dans `exercices/classes.js`, chaque thème d'une classe a deux réglages :
 
 - `visible: true` : le thème apparaît (sinon il est grisé « Bientôt ») ;
-- `serieBac: true` : il entre dans la série mélangée (« Série bac »).
+- `serieBac: true` : il peut entrer dans la série aléatoire.
 
 Un thème ne devient actif que s'il contient des automatismes.
 
 Pour masquer un seul automatisme (par exemple pas encore étudié en classe),
 ajouter `actif: false,` juste sous sa ligne `id: "…",` (dans le fichier du thème).
+Pour l'annoncer grisé avec « Bientôt » dans la page du thème (sans question) :
+`regle(automatisme, { bientot: true })` dans `classes.js`.
 
 ## Publier une mise à jour
 
@@ -101,6 +102,8 @@ Leur progression est conservée.
   des boutons remplacent le clavier.
 - **Racines carrées** (touche √) : la valeur exacte simplifiée est exigée (5√2 et pas √50,
   pas de racine au dénominateur) ; une forme juste mais non simplifiée est signalée sans être comptée fausse.
+- **Solutions avec √** (par ex. x² = 12) : chaque solution peut s'écrire avec √, la forme simplifiée est exigée (2√3).
+- **Deux cases** (équations avec quotients) : une case pour les valeurs interdites, une pour les solutions ; l'élève touche une case pour la remplir. La question est juste si les deux cases le sont.
 - **Coordonnées** : (x ; y), l'ordre est contrôlé.
 - **Ensemble vide** : touche ∅ pour les équations sans solution et les ensembles vides.
 - **Écriture scientifique, produit de facteurs premiers, quotient unique** : la forme est contrôlée.
@@ -142,6 +145,10 @@ Dans `config.js`, dans `NOUVEAUTES`, une entrée par version publiée :
 `{ version: "0.12", general: "…", "1stmg": "…", "1spe": "…", "2nde": "…" }`.
 Chaque élève voit une fois, au premier lancement après la mise à jour, le message général
 puis celui de sa classe. Chaque partie est facultative.
+Les anciens messages restent dans la liste : un élève qui a sauté plusieurs versions
+voit ceux de toutes les versions publiées depuis sa dernière visite.
+Pas d'entrée pour une version de test. Un message dont le numéro dépasse la version en cours
+attend la publication : on peut donc l'écrire à l'avance sous le futur numéro (par exemple 0.12).
 
 ## Statistiques
 
@@ -151,8 +158,18 @@ on peut donc déplacer un automatisme d'un thème à l'autre sans rien perdre.
 - Renommer l'id d'un automatisme : l'ajouter dans `RENOMMAGES` (`exercices/classes.js`).
 - Remettre à zéro les stats d'un automatisme : ajouter `reinit: 1` dans sa définition (puis 2, 3…).
 
-## Série mélangée
+## Séries aléatoires
 
-Dans chaque thème, l'élève peut retirer le thème entier ou certains automatismes de sa série
-mélangée (interrupteurs). C'est propre à chaque élève et à chaque classe. Les réglages
-`visible` et `serieBac` du professeur restent prioritaires.
+Sur l'accueil, chaque thème a un interrupteur « Inclure ce thème dans les séries aléatoires » ;
+dans un thème, chaque automatisme a le sien (il ne compte que si le thème est inclus).
+C'est propre à chaque élève et à chaque classe. Les réglages `visible` et `serieBac`
+du professeur restent prioritaires.
+
+## Fréquence des variantes
+
+Chaque variante a un `poids` (1 par défaut) : une variante de poids 3 tombe trois fois plus
+souvent qu'une variante de poids 1. La page de relecture affiche la part de chaque variante.
+Pour changer les poids dans une seule classe : `regle` dans `classes.js`
+(par exemple `"lit-factoriser": { variantes: { k: { poids: 8 } } }`).
+Certains automatismes piochent aussi leurs valeurs dans deux listes (simples / moins simples) :
+les valeurs moins simples tombent environ une fois sur cinq.

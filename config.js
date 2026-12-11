@@ -12,27 +12,31 @@ const CONFIG = {
      À partir de la 1.0 : 1.x pour une nouveauté majeure, 1.x.y pour une version publiée
      intermédiaire, 1.x.y.z pour une version de test.
      Garder les guillemets droits. */
-  VERSION: "0.11.1",
+  VERSION: "0.11.3",
 
   /* ---------- Signalements ----------
      Collez ici, entre les guillemets, le « lien pré-rempli » du formulaire Google
      (les 8 champs remplis avec 1, 2, 3… 8, dans l'ordre : Version, Classe, Automatisme,
      Variante, Énoncé, Réponse de l'élève, Réponse attendue, Commentaire).
      Tant que c'est vide, le bouton « Signaler un problème » n'apparaît pas. */
-  SIGNALEMENT: "",
+  SIGNALEMENT: "https://docs.google.com/forms/d/e/1FAIpQLSfYJC7nJCdLf_D7H8uddAXkbkvR43on_UY0eiJUrReoapOrBA/viewform?usp=pp_url&entry.1448808533=1&entry.1304022408=2&entry.30287106=3&entry.1755989677=4&entry.1674900057=5&entry.1036773289=6&entry.1084743745=7&entry.1152872568=8",
 
   /* ---------- Message de nouveautés ----------
-     Affiché une fois à chaque élève, au premier lancement après la mise à jour vers la
-     version indiquée (les nouveaux profils ne le voient pas).
+     Une entrée par version PUBLIÉE (aucune pour les versions de test), la plus récente
+     en haut. Au premier lancement après une mise à jour, chaque élève voit, une seule fois,
+     les messages de toutes les versions publiées depuis sa dernière visite (la plus récente
+     d'abord, chacune sous son numéro s'il y en a plusieurs). Les nouveaux profils ne voient rien.
+     Le numéro doit être celui qui sera mis dans VERSION à la publication : un message
+     d'un numéro plus grand que la version en cours n'est pas encore affiché.
      - general : pour tout le monde (affiché en premier) ;
      - 1stmg, 1spe, 2nde : pour une seule classe (affiché après le message général).
      Chaque partie est facultative : laisser "" pour ne rien afficher.
      Pour aller à la ligne : \n. Pas de guillemets droits " à l'intérieur d'un texte
      (les guillemets « » et les apostrophes ne posent pas de problème).
-     Les anciens messages peuvent rester : seul celui de la version en cours compte. */
+     Garder les anciens messages : ils servent aux élèves qui ont sauté des versions. */
   NOUVEAUTES: [
     {
-      version: "0.11.1",
+      version: "0.12",
       general: "L'app s'appelle désormais Automaths !",
       "1stmg": "",
       "1spe": "",

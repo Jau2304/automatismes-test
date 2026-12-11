@@ -43,8 +43,8 @@ const AUTOS_ENSEMBLES_NOMBRES = (function () {
         corrige: "{raison} : le plus petit ensemble est <strong>{rep}</strong>.",
         erreurs: [{ si: "un ensemble trop petit ou trop grand", message: "{raison}." }],
         variantes: [
-          { nom: "Nombres sous forme directe", cle: "direct", niveau: "facile", poids: 2 },
-          { nom: "À simplifier d'abord", cle: "simplifier", niveau: "difficile" }
+          { nom: "Nombres sous forme directe", cle: "direct", poids: 4 },
+          { nom: "À simplifier d'abord", cle: "simplifier" }
         ]
       },
       generer(opts) {
@@ -94,8 +94,8 @@ const AUTOS_ENSEMBLES_NOMBRES = (function () {
         corrige: "{raison} : <strong>{rep}</strong>.",
         erreurs: [{ si: "l'inverse", message: "{raison}." }],
         variantes: [
-          { nom: "Fraction irréductible", cle: "irreductible", niveau: "facile", poids: 2 },
-          { nom: "Fraction à simplifier", cle: "simplifier", niveau: "difficile",
+          { nom: "Fraction irréductible", cle: "irreductible", poids: 4 },
+          { nom: "Fraction à simplifier", cle: "simplifier",
             astuce: "Simplifie d'abord la fraction, puis regarde le dénominateur." }
         ]
       },
@@ -142,9 +142,9 @@ const AUTOS_ENSEMBLES_NOMBRES = (function () {
         corrige: "{ineg} ⟺ x ∈ <strong>{sol}</strong>.",
         erreurs: [{ si: "crochets inversés", message: "Crochet fermé pour ≤ ou ≥ (la borne est comprise), ouvert pour &lt; ou &gt;." }],
         variantes: [
-          { nom: "Encadrement a … x … b", cle: "double", niveau: "facile", poids: 2 },
-          { nom: "Une seule inégalité", cle: "simple", niveau: "facile" },
-          { nom: "Deux inégalités avec « ou »", cle: "ou", niveau: "difficile" }
+          { nom: "Encadrement a … x … b", cle: "double", poids: 8 },
+          { nom: "Une seule inégalité", cle: "simple", poids: 4 },
+          { nom: "Deux inégalités avec « ou »", cle: "ou", poids: 3 }
         ]
       },
       generer(opts) {
@@ -194,9 +194,9 @@ const AUTOS_ENSEMBLES_NOMBRES = (function () {
         corrige: "{explic} : {op} = <strong>{sol}</strong>.",
         erreurs: [{ si: "l'autre opération", message: "∩ : partie commune ; ∪ : tout ce qui est dans l'un ou dans l'autre." }],
         variantes: [
-          { nom: "Intersection", cle: "inter", niveau: "facile", poids: 2 },
-          { nom: "Union", cle: "union", niveau: "facile", poids: 2 },
-          { nom: "Avec un intervalle infini", cle: "infini", niveau: "difficile" }
+          { nom: "Intersection", cle: "inter", poids: 2 },
+          { nom: "Union", cle: "union", poids: 2 },
+          { nom: "Avec un intervalle infini", cle: "infini" }
         ]
       },
       generer(opts) {
@@ -239,13 +239,13 @@ const AUTOS_ENSEMBLES_NOMBRES = (function () {
         reponse: "{r}",
         corrige: "{calcul} = <strong>{r}</strong>.",
         variantes: [
-          { nom: "Calculer |a| ou |a − b|", cle: "calcul", niveau: "facile", poids: 2,
+          { nom: "Calculer |a| ou |a − b|", cle: "calcul", poids: 8,
             enonces: ["Calculer {expr}."],
             erreurs: [{ si: "un résultat négatif", message: "Une valeur absolue n'est jamais négative." }] },
-          { nom: "Distance entre deux réels", cle: "distance", niveau: "facile",
+          { nom: "Distance entre deux réels", cle: "distance", poids: 4,
             enonces: ["Quelle est la distance entre les réels {a} et {b} ?"],
             erreurs: [{ si: "|a + b| (signe mal géré)", message: "La distance est |b − a| = |" + "{b} − ({a})| : attention au double signe moins." }] },
-          { nom: "Expression |a − b| + |c|", cle: "expression", niveau: "difficile",
+          { nom: "Expression |a − b| + |c|", cle: "expression", poids: 3,
             enonces: ["Calculer {expr}."],
             erreurs: [{ si: "valeurs absolues ignorées", message: "On calcule chaque valeur absolue à part : elle est toujours positive." }] }
         ]
@@ -291,15 +291,15 @@ const AUTOS_ENSEMBLES_NOMBRES = (function () {
         calculs: ["[c − r ; c + r], ou centre = milieu et rayon = demi-longueur"],
         trous: { expr: "l'inégalité", c: "le centre", r: "le rayon", sol: "l'intervalle", I: "l'intervalle donné", rep: "la valeur demandée", quoi: "« le centre c » ou « le rayon r »" },
         variantes: [
-          { nom: "|x − c| ≤ r → intervalle", cle: "moins", niveau: "facile", poids: 2,
+          { nom: "|x − c| ≤ r → intervalle", cle: "moins", poids: 8,
             enonces: ["Écrire l'ensemble des réels x tels que {expr} sous forme d'intervalle."], reponse: "{sol}",
             corrige: "{expr} : x est à une distance {dist} de {c}, donc x ∈ <strong>{sol}</strong>.",
             erreurs: [{ si: "crochets inversés", message: "≤ donne des crochets fermés, &lt; des crochets ouverts." }] },
-          { nom: "|x + c| ≤ r → intervalle", cle: "plus", niveau: "difficile",
+          { nom: "|x + c| ≤ r → intervalle", cle: "plus",
             enonces: ["Écrire l'ensemble des réels x tels que {expr} sous forme d'intervalle."], reponse: "{sol}",
             corrige: "{expr} s'écrit |x − ({c})| {op} {r} : x est à une distance {dist} de {c}, donc x ∈ <strong>{sol}</strong>.",
             erreurs: [{ si: "centre de signe faux", message: "|x + {cAbs}| = |x − ({c})| : le centre est {c}." }] },
-          { nom: "Intervalle → centre ou rayon", cle: "inverse", niveau: "difficile",
+          { nom: "Intervalle → centre ou rayon", cle: "inverse",
             enonces: ["L'intervalle {I} est l'ensemble des réels x tels que |x − c| ≤ r. Donner {quoi}."], reponse: "{rep}",
             corrige: "Le centre est le milieu : c = " + F("{a} + {b}", 2) + " = {c} ; le rayon est la demi-longueur : r = " + F("{b} − {aRel}", 2) + " = {r}. Réponse : <strong>{rep}</strong>.",
             erreurs: [{ si: "la longueur au lieu du rayon", message: "Le rayon est la moitié de la longueur de l'intervalle." }] }
