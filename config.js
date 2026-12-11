@@ -12,7 +12,7 @@ const CONFIG = {
      (les 8 champs remplis avec 1, 2, 3… 8, dans l'ordre : Version, Classe, Automatisme,
      Variante, Énoncé, Réponse de l'élève, Réponse attendue, Commentaire).
      Tant que c'est vide, le bouton « Signaler un problème » n'apparaît pas. */
-  SIGNALEMENT: "https://docs.google.com/forms/d/e/1FAIpQLSfYJC7nJCdLf_D7H8uddAXkbkvR43on_UY0eiJUrReoapOrBA/viewform?usp=publish-editor",
+  SIGNALEMENT: "https://docs.google.com/forms/d/e/1FAIpQLSfYJC7nJCdLf_D7H8uddAXkbkvR43on_UY0eiJUrReoapOrBA/viewform?usp=pp_url&entry.1448808533=1&entry.1304022408=2&entry.30287106=3&entry.1755989677=4&entry.1674900057=5&entry.1036773289=6&entry.1084743745=7&entry.1152872568=8",
 
   /* ---------- Message de nouveautés ----------
      Affiché une fois, au premier lancement après la mise à jour vers cette version
