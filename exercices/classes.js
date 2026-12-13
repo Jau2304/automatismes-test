@@ -51,6 +51,9 @@ function pris(banque, ids) {
 //   titre: "…"                  autre titre affiché
 //   actif: false                masqué pour l'instant (pas encore étudié)
 //   bientot: true               affiché grisé « Bientôt » dans le thème, sans question
+//   frequence: 2                fréquence d'apparition dans les séries du thème et les séries
+//                                 aléatoires (1 par défaut : tous les automatismes d'un thème
+//                                 tombent aussi souvent ; 2 = deux fois plus souvent)
 //   variantes: {                une ligne par variante à changer (par son nom de code « cle ») :
 //     "fraction": false,          → variante retirée pour cette classe
 //     "double": { poids: 3 }      → variante tirée plus souvent (poids 1 par défaut :
@@ -63,6 +66,7 @@ function regle(auto, r) {
   if (r.titre) a.titre = r.titre;
   if (r.actif === false) a.actif = false;
   if (r.bientot) a.bientot = true;
+  if (r.frequence !== undefined) a.frequence = r.frequence;
   const m = Object.assign({}, auto.modele);
   if (r.variantes && m.variantes) {
     Object.keys(r.variantes).forEach(function (cle) {
@@ -119,6 +123,7 @@ const CLASSES = [
       }) },
       { id: "suites", titre: "Suites numériques", visible: true, serieBac: true, automatismes: tous(AUTOS_SUITES, {
         "suite-variation": false,
+        "suite-algo": false,
         "suite-explicite": { variantes: { quotient: false, "puissance-affine": false, affine: { poids: 9 }, carre: { poids: 6 }, complet: { poids: 2 }, puissance: { poids: 2 } } },
         "suite-recurrence": { variantes: { "avec-n": false, carre: false } },
         "suite-modeliser": { variantes: { "hausse-ajout": false, "retrait-pourcentage": false } }
@@ -155,7 +160,8 @@ const CLASSES = [
         "suite-recurrence": { variantes: { ajout: { poids: 4 }, fois: { poids: 4 }, affine: { poids: 4 }, "avec-n": { poids: 1 }, carre: { poids: 1 } } },
         "suite-modeliser": { variantes: { hausse: { poids: 2 }, baisse: { poids: 2 }, ajout: { poids: 2 }, retrait: { poids: 2 }, mixte: { poids: 1 }, "hausse-ajout": { poids: 1 }, "retrait-pourcentage": { poids: 1 }, double: { poids: 1 } } }
       }) },
-      { id: "suites-ag", titre: "Suites arithmétiques et géométriques", visible: true, serieBac: true, automatismes: tous(AUTOS_SUITES_AG) },
+      { id: "suites-arith", titre: "Suites arithmétiques", visible: true, serieBac: true, automatismes: tous(AUTOS_SUITES_ARITH) },
+      { id: "suites-geo", titre: "Suites géométriques", visible: true, serieBac: true, automatismes: tous(AUTOS_SUITES_GEO) },
       { id: "derivation", titre: "Dérivation", visible: true, serieBac: true, automatismes: tous(AUTOS_DERIVATION) },
       { id: "statistiques", titre: "Statistiques", visible: false, serieBac: false, automatismes: [] },
       { id: "geometrie", titre: "Géométrie", visible: false, serieBac: false, automatismes: [] },
@@ -202,7 +208,8 @@ const BANQUE = [
   { id: "nombres", titre: "Nombres (puissances, comparaisons, unités)", automatismes: AUTOS_NOMBRES },
   { id: "algebre", titre: "Algèbre (inéquations, formules, signes)", automatismes: AUTOS_ALGEBRE },
   { id: "second-degre", titre: "Second degré", automatismes: AUTOS_SECOND_DEGRE },
-  { id: "suites-ag", titre: "Suites arithmétiques et géométriques", automatismes: AUTOS_SUITES_AG },
+  { id: "suites-arith", titre: "Suites arithmétiques", automatismes: AUTOS_SUITES_ARITH },
+  { id: "suites-geo", titre: "Suites géométriques", automatismes: AUTOS_SUITES_GEO },
   { id: "derivation", titre: "Dérivation", automatismes: AUTOS_DERIVATION },
   { id: "ensembles", titre: "Ensembles", automatismes: AUTOS_ENSEMBLES },
   { id: "arithmetique", titre: "Arithmétique", automatismes: AUTOS_ARITHMETIQUE },

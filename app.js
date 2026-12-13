@@ -362,6 +362,24 @@ function basculer(liste, id) {
   if (i >= 0) liste.splice(i, 1); else liste.push(id);
   ecrireSauvegarde();
 }
+// Série Révision (config.js, REVISION) : liste d'automatismes de la classe, ou rien
+function listeRevision() {
+  const R = typeof CONFIG !== "undefined" && CONFIG.REVISION;
+  const l = R && R[donnees.profil.classe];
+  return Array.isArray(l) && l.length ? l : null;
+}
+function titreRevision() { return (CONFIG.REVISION && CONFIG.REVISION.titre) || "Série Révision"; }
+// Les paires [thème, automatisme] de la Série Révision (les interrupteurs ne comptent pas)
+function poolRevision() {
+  const pool = [];
+  for (const id of listeRevision() || []) {
+    for (const th of classeActuelle().themes) {
+      const a = th.visible !== false && autosActifs(th).find(function (x) { return x.id === id; });
+      if (a) { pool.push([th, a]); break; }
+    }
+  }
+  return pool;
+}
 // Les paires [thème, automatisme] qui peuvent tomber dans la série aléatoire
 function poolMelange() {
   const pool = [];
@@ -443,13 +461,14 @@ function ecranAccueil() {
         ? '<span class="pastille-stat ' + couleurReussite(st.n, st.pct) + '">' + st.pct + '&nbsp;%</span>'
         : "";
       const inclus = !themeExclu(th);
-      themes += '<div class="theme' + (th.serieBac && !inclus ? " exclu" : "") + '">' +
-        '<div class="theme-texte"><span class="theme-nom">' + echapper(th.titre) + '</span>' +
-        '<span class="theme-info">' + autosActifs(th).length + ' automatismes</span>' +
-        (th.serieBac ? '<div class="inclure"><span>Inclure ce thème dans les séries aléatoires</span>' +
+      themes += '<div class="theme-carte' + (th.serieBac && !inclus ? " exclu" : "") + '">' +
+        '<button class="theme' + (th.serieBac ? " avec-bande" : "") + '" data-action="theme" data-theme="' + th.id + '">' +
+          '<span class="theme-texte"><span class="theme-nom">' + echapper(th.titre) + '</span>' +
+          '<span class="theme-info">' + autosActifs(th).length + ' automatismes</span></span>' +
+          badge + '<span class="chevron">›</span></button>' +
+        (th.serieBac ? '<div class="theme-inclure"><span>Inclure ce thème dans les séries aléatoires</span>' +
           interrupteur("basculer-theme", th.id, inclus, false, "Inclure « " + th.titre + " » dans les séries aléatoires") + '</div>' : "") +
-        '</div>' + badge +
-        '<button class="chevron" data-action="theme" data-theme="' + th.id + '" aria-label="Ouvrir le thème « ' + echapper(th.titre) + ' »">›</button></div>';
+        '</div>';
     } else {
       themes += '<div class="theme inactif"><span class="theme-texte"><span class="theme-nom">' +
         echapper(th.titre) + '</span></span><span class="bientot">Bientôt</span></div>';
@@ -468,6 +487,9 @@ function ecranAccueil() {
             '<span class="cb-sous">' + (bacPossible || !themesBac().length ? NB_QUESTIONS_BAC + ' questions sur n\'importe quel thème'
               : "Tu as désactivé tous les thèmes ou automatismes : réactive-en avec les interrupteurs") + '</span>' +
           '</button>' +
+          (listeRevision() && poolRevision().length ? '<button class="carte-bac carte-revision" data-action="serie-revision">' +
+            '<span class="cb-titre">📝 ' + echapper(titreRevision()) + '</span>' +
+            '<span class="cb-sous">' + NB_QUESTIONS_THEME + ' questions pour préparer l\'évaluation</span></button>' : "") +
           '<h2 class="section">Thèmes</h2>' +
           '<div class="liste-themes">' + themes + '</div>'
         : '<div class="carte vide"><p><strong>Les thèmes de ta classe sont en préparation.</strong></p>' +
@@ -539,6 +561,34 @@ function genererQuestion(theme, auto, vus) {
   return preparerQuestion(q, theme, auto);
 }
 
+// Tire n éléments selon leurs poids (fréquence d'apparition), le plus régulièrement possible :
+// chacun reçoit d'abord sa part entière (n × poids ÷ total), le reste est tiré au hasard selon
+// les parts restantes, sans tirer deux fois le même. Avec des poids égaux et n plus petit que
+// la liste, on obtient n éléments différents.
+function tirerSelonPoids(liste, poids, n) {
+  const w = liste.map(poids), tot = w.reduce(function (x, y) { return x + y; }, 0);
+  if (!liste.length || tot <= 0) return [];
+  const parts = w.map(function (x) { return n * x / tot; });
+  let res = [];
+  const restes = [];
+  liste.forEach(function (el, i) {
+    const k = Math.floor(parts[i] + 1e-9);
+    for (let j = 0; j < k; j++) res.push(el);
+    restes.push({ el: el, r: parts[i] - k });
+  });
+  while (res.length < n) {
+    const tr = restes.reduce(function (x, o) { return x + o.r; }, 0);
+    let u = Math.random() * tr, i = 0;
+    while (i < restes.length - 1 && u >= restes[i].r) { u -= restes[i].r; i++; }
+    res.push(restes[i].el);
+    restes.splice(i, 1);
+    if (!restes.length) break;
+  }
+  return M.melanger(res);
+}
+// Fréquence d'apparition d'un automatisme dans son thème (1 par défaut, réglée dans classes.js)
+function frequence(a) { return a.frequence === undefined ? 1 : a.frequence; }
+
 function creerSerie(type, themeId, autoId) {
   const vus = {};
   let liste = [];   // paires [thème, automatisme]
@@ -548,14 +598,11 @@ function creerSerie(type, themeId, autoId) {
     for (let i = 0; i < NB_QUESTIONS_AUTO; i++) liste.push([r.theme, r.auto]);
   } else if (type === "theme") {
     const th = trouverTheme(themeId);
-    let autos = [];
-    while (autos.length < NB_QUESTIONS_THEME) autos = autos.concat(M.melanger(autosActifs(th)));
-    liste = autos.slice(0, NB_QUESTIONS_THEME).map(function (a) { return [th, a]; });
+    liste = tirerSelonPoids(autosActifs(th), frequence, NB_QUESTIONS_THEME).map(function (a) { return [th, a]; });
+  } else if (type === "revision") {
+    liste = tirerSelonPoids(poolRevision(), function (p) { return frequence(p[1]); }, NB_QUESTIONS_THEME);
   } else {
-    const pool = poolMelange();
-    let tirage = [];
-    while (tirage.length < NB_QUESTIONS_BAC) tirage = tirage.concat(M.melanger(pool));
-    liste = M.melanger(tirage.slice(0, NB_QUESTIONS_BAC));
+    liste = tirerSelonPoids(poolMelange(), function (p) { return frequence(p[1]); }, NB_QUESTIONS_BAC);
   }
 
   return {
@@ -578,6 +625,7 @@ function lancerSerie(type, themeId, autoId, remplacer) {
 
 function titreSerie(s) {
   if (s.type === "bac") return classeActuelle().serieMelangee;
+  if (s.type === "revision") return titreRevision();
   if (s.type === "auto") return trouverAuto(s.autoId).auto.titre;
   return trouverTheme(s.themeId).titre;
 }
@@ -615,7 +663,19 @@ function ecranSerie() {
     '</div>';
 
   const etatSaisie = q.corrigee ? (q.ok ? " juste" : " faux") : "";
-  const saisie = (q.type === "deux"
+  const champSaisie = function (i, titre, classe) {
+    const juste = q.corrigee ? (q.resultats && q.resultats[i] ? " juste" : " faux") : "";
+    return '<button type="button" class="' + classe + (i === q.actif && !q.corrigee ? " actif" : "") + '" data-action="champ" data-i="' + i + '">' +
+      (titre ? '<span class="champ-titre">' + echapper(titre) + '</span>' : "") +
+      '<span id="saisie-' + i + '" class="saisie' + juste + (q.saisies[i] ? "" : " vide") + '">' +
+      '<span class="saisie-texte">' + afficherSaisie(q, q.saisies[i]) + '</span><span class="curseur"></span></span></button>';
+  };
+  const saisie = q.type === "code"
+    ? '<pre class="code">' + q.code.replace(/§(\d)§/g, function (m0, i) { return champSaisie(Number(i), "", "trou"); }) + '</pre>' +
+      '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
+    : q.type === "nature"
+    ? '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
+    : (q.type === "deux"
     ? '<div class="saisies-deux">' + q.parties.map(function (pa, i) {
         const juste = q.corrigee ? (q.resultats && q.resultats[i] ? " juste" : " faux") : "";
         return '<button type="button" class="champ' + (i === q.actif && !q.corrigee ? " actif" : "") + '" data-action="champ" data-i="' + i + '">' +
@@ -658,6 +718,34 @@ function clavier(q) {
       return '<button class="choix' + (q.saisie === c ? " choisi" : "") + '" data-choix="' + echapper(c) + '">' + echapper(c) + '</button>';
     }).join("") + '</div><div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
   }
+  // Nature d'une suite : trois boutons, puis la raison si la suite est arithmétique ou géométrique
+  let avant = "";
+  if (q.type === "nature") {
+    avant = '<div class="choix-reponse">' + q.choix.map(function (c) {
+      return '<button class="choix' + (q.nat === c ? " choisi" : "") + '" data-choix="' + echapper(c) + '">' + echapper(c) + '</button>';
+    }).join("") + '</div>';
+    if (q.nat && q.nat !== q.choix[2]) {
+      const juste = q.corrigee ? (q.resultats && q.resultats[0] ? " juste" : " faux") : "";
+      avant += '<div class="raison-ligne"><span class="champ-titre">Raison&nbsp;:</span>' +
+        '<span id="saisie-0" class="saisie' + juste + (q.saisies[0] ? "" : " vide") + '"><span class="saisie-texte">' + joli(q.saisies[0]) + '</span><span class="curseur"></span></span></div>';
+    } else {
+      return avant + '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
+    }
+  }
+  if (q.type === "code") {
+    // clavier du programme : chiffres, variables, opérations, comparaisons
+    const lettres = q.lettres || [];
+    let h = '<div class="clavier-extra">' + lettres.concat(["<", "<=", ">", ">="]).map(function (k) {
+      return '<button class="op k-code" data-key="' + echapper(k) + '">' + echapper(k) + '</button>';
+    }).join("") + '</div><div class="clavier">';
+    [["7"], ["8"], ["9"], ["/", "/", "op"], ["(", "(", "op"], [")", ")", "op"],
+     ["4"], ["5"], ["6"], ["*", "*", "op"], ["+", "+", "op"], ["-", "-", "op"],
+     ["1"], ["2"], ["3"], ["0"], [".", ".", ""]].forEach(function (t) {
+      h += '<button class="' + (t[2] || "") + '" data-key="' + echapper(t[0]) + '">' + (t[1] || t[0]) + '</button>';
+    });
+    h += '<button class="k-del" data-key="del" aria-label="Effacer">⌫</button><button class="k-valider" data-action="valider">Valider</button></div>';
+    return h;
+  }
   const touches = [
     ["7"], ["8"], ["9"], ["/", "÷", "op"], ["(", "(", "op"], [")", ")", "op"],
     ["4"], ["5"], ["6"], ["*", "×", "op"], ["x", LIBELLE_TOUCHE.x, "op k-x"], ["²", "²", "op k-carre"],
@@ -666,12 +754,14 @@ function clavier(q) {
   ];
   // Touches propres à la question : « ; » pour plusieurs solutions, autres lettres
   // (égalité complète : la lettre de gauche, les autres lettres, puis « = »)
-  const extras = q.type === "solutions" || q.type === "deux" ? [";"].concat(q.touches || [])
+  const extras = q.type === "nature" ? []
+    : q.type === "solutions" || q.type === "deux" ? [";"].concat(q.touches || [])
     : q.type === "couple" ? [";"]
     : q.type === "intervalle" ? ["[", "]", ";", "∞", "∪"]
+    : q.type === "inegalite" ? ["<", "≤", ">", "≥", " ou "]
     : q.egalite ? [q.egalite].concat((q.lettres || []).filter(function (l) { return l !== "x" && l !== q.egalite; }), ["="], q.touches || [])
     : (q.lettres || []).filter(function (l) { return l !== "x"; }).concat(q.touches || []);
-  let html = "";
+  let html = avant;
   if (extras.length) {
     html += '<div class="clavier-extra">' + extras.map(function (k) {
       return '<button class="op" data-key="' + echapper(k) + '">' + (LIBELLE_TOUCHE[k] || echapper(k)) + '</button>';
@@ -688,11 +778,11 @@ function clavier(q) {
 
 function majSaisie() {
   const s = etat.serie, q = s.questions[s.index];
-  if (q.type === "deux") {
-    q.parties.forEach(function (_, i) {
+  if (q.saisies) {
+    q.saisies.forEach(function (_, i) {
       const el = $("saisie-" + i);
       if (!el) return;
-      el.querySelector(".saisie-texte").innerHTML = joli(q.saisies[i]);
+      el.querySelector(".saisie-texte").innerHTML = afficherSaisie(q, q.saisies[i]);
       el.classList.toggle("vide", !q.saisies[i]);
     });
     $("message-saisie").textContent = etat.message;
@@ -710,18 +800,31 @@ function taper(touche) {
   if (!s || etat.ecran !== "serie") return;
   const q = s.questions[s.index];
   if (q.corrigee) return;
-  if (q.type === "deux") {
+  if (q.saisies) {
     const i = q.actif;
+    if (q.type === "nature" && (!q.nat || q.nat === q.choix[2])) return;
     if (touche === "del") q.saisies[i] = q.saisies[i].slice(0, -1);
     else if (q.saisies[i].length < 30) q.saisies[i] += touche;
-    q.saisie = q.saisies.join("|");
-  } else if (touche === "del") q.saisie = q.saisie.slice(0, -1);
+    q.saisie = q.type === "nature" ? q.nat + "|" + q.saisies[0] : q.saisies.join("|");
+  } else if (touche === "del") q.saisie = q.saisie.slice(0, / ou $/.test(q.saisie) ? -4 : -1);
   else if (q.saisie.length < 30) q.saisie += touche;
   etat.message = "";
   majSaisie();
 }
 
 function detecterErreur(q, r) {
+  if (q.type === "nature") {
+    for (const e of q.erreurs) if (e[0] === r.nature) return e[1];
+    if (r.natureOk && !r.raisonOk) return q.aideRaison || "La nature est bonne, mais pas la raison.";
+    return null;
+  }
+  if (q.type === "code") {
+    const i = r.parties.findIndex(function (x) { return !x.ok; });
+    if (i < 0) return null;
+    const pa = q.parties[i], x = r.parties[i], debut = q.parties.length > 1 ? "Case " + (i + 1) + " : " : "";
+    if (pa.genre === "condition" && x.bonsTermes) return debut + "les termes sont bons, mais pas le symbole. " + (pa.aide || "");
+    return pa.aide ? debut + pa.aide : null;
+  }
   if (q.type === "deux") {
     for (const e of q.erreurs) {
       if (Array.isArray(e[0]) && e[0].every(function (l, i) { return l === null || M.memeListe(r.parties[i].valeurs, l); })) return e[1];
@@ -747,8 +850,11 @@ function detecterErreur(q, r) {
     if (M.proche(r.valeurs[0], q.reponse[1]) && M.proche(r.valeurs[1], q.reponse[0])) return "Tu as inversé l'abscisse et l'ordonnée : on écrit (x ; y).";
     return null;
   }
-  if (q.type === "intervalle") {
+  if (q.type === "intervalle" || q.type === "inegalite") {
     for (const e of q.erreurs) if (M.memeIntervalles(r.intervalles, e[0], true)) return e[1];
+    if (q.type === "inegalite" && M.memeIntervalles(r.intervalles, q.reponse, true)) {
+      return "Les nombres sont bons, mais vérifie les symboles : ≤ ou ≥ quand la borne est comprise, &lt; ou &gt; sinon.";
+    }
     if (M.memeIntervalles(r.intervalles, q.reponse, true)) {
       return "Les bornes sont bonnes, mais vérifie les crochets (ouverts ou fermés).";
     }
@@ -783,7 +889,8 @@ function valider() {
   etat.message = "";
   q.reponseEleve = q.saisie;
   q.ok = r.ok;
-  if (q.type === "deux") q.resultats = r.parties.map(function (x) { return x.ok; });
+  if (q.type === "deux" || q.type === "code") q.resultats = r.parties.map(function (x) { return x.ok; });
+  if (q.type === "nature") q.resultats = [r.raisonOk];
   q.messageErreur = r.ok ? null : detecterErreur(q, r);
 
   if (s.type === "bac") {
@@ -1097,7 +1204,11 @@ document.addEventListener("click", function (e) {
   const choix = e.target.closest("[data-choix]");
   if (choix && etat.serie && etat.ecran === "serie") {
     const q = etat.serie.questions[etat.serie.index];
-    if (!q.corrigee) { q.saisie = choix.dataset.choix; etat.message = ""; afficher(); }
+    if (!q.corrigee) {
+      if (q.type === "nature") { q.nat = choix.dataset.choix; q.actif = 0; q.saisie = q.nat + "|" + q.saisies[0]; }
+      else q.saisie = choix.dataset.choix;
+      etat.message = ""; afficher();
+    }
     return;
   }
 
@@ -1117,6 +1228,7 @@ document.addEventListener("click", function (e) {
     case "serie-theme": lancerSerie("theme", etat.themeId); break;
     case "serie-auto": lancerSerie("auto", etat.themeId, el.dataset.auto); break;
     case "serie-bac": lancerSerie("bac"); break;
+    case "serie-revision": lancerSerie("revision"); break;
     case "fiche": ouvrirFiche(el.dataset.auto); break;
     case "fermer-fiche": retour(); break;
     case "valider": valider(); break;
@@ -1170,7 +1282,7 @@ document.addEventListener("click", function (e) {
     case "signaler": ouvrirSignalement(Number(el.dataset.i)); break;
     case "champ": {
       const q = etat.serie && etat.serie.questions[etat.serie.index];
-      if (q && q.type === "deux" && !q.corrigee) { q.actif = Number(el.dataset.i); etat.message = ""; afficher(); }
+      if (q && q.saisies && !q.corrigee) { q.actif = Number(el.dataset.i); etat.message = ""; afficher(); }
       break;
     }
     case "fermer-signalement": fermerSignalement(); break;

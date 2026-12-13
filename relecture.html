@@ -169,6 +169,22 @@
     return Object.assign(r, V);
   }
 
+  // Fréquence d'apparition de l'automatisme dans chaque thème de classe qui l'utilise
+  function frequencesDansThemes(id) {
+    const l = [];
+    CLASSES.forEach(function (c) {
+      c.themes.forEach(function (th) {
+        const actifs = th.automatismes.filter(function (x) { return x.actif !== false && !x.bientot; });
+        const ici = actifs.find(function (x) { return x.id === id; });
+        if (!ici) return;
+        const f = function (x) { return x.frequence === undefined ? 1 : x.frequence; };
+        const tot = actifs.reduce(function (s, x) { return s + f(x); }, 0);
+        l.push(echapper(c.court || c.id) + " (« " + echapper(th.titre) + " ») : ≈ " + Math.round(100 * f(ici) / tot) + " % des questions du thème");
+      });
+    });
+    return l.length ? "Fréquence : " + l.join(" · ") : "Utilisé dans aucune classe pour l'instant.";
+  }
+
   function proportions(m) {
     // part de chaque variante : son poids divisé par la somme des poids
     const w = m.variantes.map(function (V) { return V.poids === undefined ? 1 : V.poids; });
@@ -230,6 +246,8 @@
       '<div class="carte question"><div class="q-auto">' + echapper(titre) + '</div>' +
         '<div class="enonce">' + q.enonce + '</div>' + illustration(q) +
         (consigne(q) ? '<div class="consigne">' + consigne(q) + '</div>' : "") + '</div>' +
+      (q.type === "code" ? '<pre class="code">' + q.code.replace(/§(\d)§/g, function (m0, i) { return '<span class="trou"><span class="saisie">case ' + (Number(i) + 1) + '</span></span>'; }) + '</pre>' : "") +
+      (q.type === "nature" ? '<p class="note">Boutons : ' + q.choix.join(" · ") + ' (puis la raison)</p>' : "") +
       '<div class="saisie ' + (faux ? "faux" : "juste") + '"><span>' + r + '</span></div>' +
       '<div class="bas" style="margin-top:12px"><div class="retour-correction ' + (faux ? "faux" : "juste") + '">' +
         '<div class="rc-titre">' + (faux ? "❌ Pas tout à fait" : "✅ Bonne réponse&nbsp;!") + '</div>' +
@@ -295,7 +313,8 @@
     const sel = l.find(function (x) { return x.auto.id === id; }) || l.find(function (x) { return x.auto.modele; }) || l[0];
     const th = sel.theme, a = sel.auto, m = a.modele;
     menu(a.id);
-    let h = '<header><div class="id">' + a.id + '</div><h1>' + echapper(a.titre) + '</h1><div class="rel-theme">Thème : ' + echapper(th.titre) + '</div></header>';
+    let h = '<header><div class="id">' + a.id + '</div><h1>' + echapper(a.titre) + '</h1><div class="rel-theme">Thème : ' + echapper(th.titre) + '</div>' +
+      '<div class="rel-theme">' + frequencesDansThemes(a.id) + '</div></header>';
 
     if (m) {
       // Valeurs

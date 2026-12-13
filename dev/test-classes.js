@@ -34,8 +34,8 @@ for (const c of C) for (const th of c.themes) for (const a of th.automatismes) {
         : q.type === 'solutions' ? Array.isArray(e[0]) && e[0].every(x => typeof x === 'number')
         : q.type === 'deux' ? Array.isArray(e[0]) && e[0].length === 2 && e[0].every(l => l === null || (Array.isArray(l) && l.every(x => typeof x === 'number')))
         : q.type === 'expression' ? typeof e[0] === 'function'
-        : q.type === 'choix' ? q.choix.indexOf(e[0]) >= 0
-        : q.type === 'intervalle' ? Array.isArray(e[0]) : typeof e[0] === 'number';
+        : q.type === 'choix' || q.type === 'nature' ? q.choix.indexOf(e[0]) >= 0
+        : q.type === 'intervalle' || q.type === 'inegalite' ? Array.isArray(e[0]) : typeof e[0] === 'number';
       if (!okForme) { pb++; if (pb < 20) console.log('FORME ERREUR', c.id, a.id, JSON.stringify(e[0])); }
     }
     // une erreur reconnue ne doit jamais être acceptée comme juste

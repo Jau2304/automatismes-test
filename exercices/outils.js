@@ -628,9 +628,40 @@ const OUTILS = (function () {
   }
 
 
+/* Droite numérique (sans échelle) : seules les bornes figurent, régulièrement espacées.
+     d = liste d'intervalles { a, b, fa, fb } (±Infinity pour l'infini). Crochet tourné vers
+     l'intérieur de l'intervalle si la borne est comprise, vers l'extérieur sinon. */
+    function svgDroite(d) {
+    const W = 320, H = 64, y = 28, g = 16, dr = W - 22;
+    const bornes = [];
+    d.forEach(function (I) { [I.a, I.b].forEach(function (v) { if (isFinite(v) && bornes.indexOf(v) < 0) bornes.push(v); }); });
+    bornes.sort(function (u, v) { return u - v; });
+    const n = bornes.length, X = function (v) {
+      if (v === -Infinity) return g; if (v === Infinity) return dr;
+      return g + 36 + (dr - g - 72) * (n === 1 ? 0.5 : bornes.indexOf(v) / (n - 1));
+    };
+    const crochet = function (x, ouvertVersDroite) {
+      // « [ » si ouvertVersDroite, sinon « ] »
+      const s = ouvertVersDroite ? 1 : -1, h = 11, l = 6;
+      return '<path d="M' + (x + s * l) + ' ' + (y - h) + ' H' + x + ' V' + (y + h) + ' H' + (x + s * l) + '" class="crochet"/>';
+    };
+    let svg = '<svg class="graphique droite" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Intervalle sur la droite des réels">' +
+      '<defs><marker id="fld" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>' +
+      '<line x1="4" y1="' + y + '" x2="' + (W - 8) + '" y2="' + y + '" class="axe-droite" marker-end="url(#fld)"/>';
+    d.forEach(function (I) {
+      svg += '<line x1="' + X(I.a) + '" y1="' + y + '" x2="' + X(I.b) + '" y2="' + y + '" class="intervalle-trait"/>';
+    });
+    d.forEach(function (I) {
+      if (isFinite(I.a)) svg += crochet(X(I.a), I.fa);
+      if (isFinite(I.b)) svg += crochet(X(I.b), !I.fb);
+    });
+    bornes.forEach(function (v) { svg += '<text x="' + X(v) + '" y="' + (y + 28) + '" text-anchor="middle">' + nombre(v) + '</text>'; });
+    return svg + '</svg>';
+  }
+
   return {
     SIGNE: SIGNE, PART_RARES: PART_RARES, SYMB_HTML: SYMB_HTML, SYMB_INVERSE: SYMB_INVERSE, PHRASES_ETAPES: PHRASES_ETAPES,
-    phraseEtape: phraseEtape, etapes: etapes, coefX: coefX, terme: terme, coefFracX: coefFracX, fracTerme: fracTerme, valeurX: valeurX, premierDegre: premierDegre, finirPremierDegre: finirPremierDegre, dosage: dosage, remplir: remplir,
+    phraseEtape: phraseEtape, etapes: etapes, coefX: coefX, terme: terme, coefFracX: coefFracX, fracTerme: fracTerme, valeurX: valeurX, premierDegre: premierDegre, finirPremierDegre: finirPremierDegre, svgDroite: svgDroite, dosage: dosage, remplir: remplir,
     tirerVariante: tirerVariante, fabriquer: fabriquer, trouverAstuce: trouverAstuce,
     ASTUCES_POURCENTAGE: ASTUCES_POURCENTAGE, varsPourcentage: varsPourcentage,
     ASTUCES_TOUT: ASTUCES_TOUT, varsTout: varsTout,

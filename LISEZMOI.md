@@ -104,6 +104,9 @@ Leur progression est conservée.
   pas de racine au dénominateur) ; une forme juste mais non simplifiée est signalée sans être comptée fausse.
 - **Solutions avec √** (par ex. x² = 12) : chaque solution peut s'écrire avec √, la forme simplifiée est exigée (2√3).
 - **Deux cases** (équations avec quotients) : une case pour les valeurs interdites, une pour les solutions ; l'élève touche une case pour la remplir. La question est juste si les deux cases le sont.
+- **Inégalité** (lire un intervalle) : x > 3, 3 < x, −2 ≤ x < 5, et « ou » pour une réunion ; toute écriture juste est acceptée.
+- **Nature d'une suite** : trois boutons ; « arithmétique » ou « géométrique » fait apparaître une case pour la raison.
+- **Programme Python à trous** : jusqu'à trois cases dans le code ; chaque case est comparée en valeur (u = u + 3 et u = 3 + u sont acceptés) ; pour une condition de boucle, le symbole est contrôlé.
 - **Coordonnées** : (x ; y), l'ordre est contrôlé.
 - **Ensemble vide** : touche ∅ pour les équations sans solution et les ensembles vides.
 - **Écriture scientifique, produit de facteurs premiers, quotient unique** : la forme est contrôlée.
@@ -173,3 +176,18 @@ Pour changer les poids dans une seule classe : `regle` dans `classes.js`
 (par exemple `"lit-factoriser": { variantes: { k: { poids: 8 } } }`).
 Certains automatismes piochent aussi leurs valeurs dans deux listes (simples / moins simples) :
 les valeurs moins simples tombent environ une fois sur cinq.
+
+## Fréquence des automatismes dans un thème
+
+Dans une série sur un thème (et dans les séries aléatoires), chaque automatisme a une
+fréquence d'apparition : 1 par défaut, donc tous tombent aussi souvent. Pour rendre un
+automatisme plus fréquent dans un thème : `regle(automatisme, { frequence: 2 })` dans
+`classes.js` (ou `"id": { frequence: 2 }` dans les réglages de `tous(…)`). La page de
+relecture affiche la part de chaque automatisme dans les thèmes qui l'utilisent.
+
+## Série Révision (temporaire)
+
+`REVISION` dans `config.js` : pour chaque classe, la liste des automatismes (par leur id)
+d'une évaluation. Un bouton « Série Révision » apparaît alors sous la série aléatoire :
+10 questions tirées dans cette liste, corrigées une par une, sans tenir compte des
+interrupteurs. `REVISION: null` la retire.

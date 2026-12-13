@@ -12,7 +12,7 @@ const CONFIG = {
      À partir de la 1.0 : 1.x pour une nouveauté majeure, 1.x.y pour une version publiée
      intermédiaire, 1.x.y.z pour une version de test.
      Garder les guillemets droits. */
-  VERSION: "0.11.3",
+  VERSION: "0.11.6",
 
   /* ---------- Signalements ----------
      Collez ici, entre les guillemets, le « lien pré-rempli » du formulaire Google
@@ -34,6 +34,19 @@ const CONFIG = {
      Pour aller à la ligne : \n. Pas de guillemets droits " à l'intérieur d'un texte
      (les guillemets « » et les apostrophes ne posent pas de problème).
      Garder les anciens messages : ils servent aux élèves qui ont sauté des versions. */
+  /* Série Révision (temporaire) : un bouton sous la série aléatoire, pour les classes listées.
+     10 questions tirées parmi les automatismes donnés (par leur id), sans tenir compte des
+     interrupteurs. Pour la retirer : REVISION: null. */
+  REVISION: {
+    titre: "Série Révision",
+    "1spe": ["der-taux", "der-nombre-derive", "der-approx", "der-lecture", "der-tangente",
+             "sag-nature", "suite-algo",
+             "sa-modeliser", "sa-explicite", "sa-raison", "sa-terme", "sa-variation", "sa-graphique", "sa-somme",
+             "sg-modeliser", "sg-explicite", "sg-terme", "sg-variation", "sg-somme"],
+    "2nde": ["enb-decimal", "enb-plus-petit", "enb-intervalle", "enb-representer", "enb-union-intersection", "enb-valeur-absolue", "enb-abs-intervalle",
+             "lit-equations", "lit-produit-nul", "eq-carre", "eq-quotient-nul", "lit-inequations", "eq-quotients"]
+  },
+
   NOUVEAUTES: [
     {
       version: "0.12",
