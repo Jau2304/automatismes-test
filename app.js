@@ -219,7 +219,18 @@ function themesActifs() {
 }
 
 function themesBac() {
-  return themesActifs().filter(function (t) { return t.serieBac; });
+  return themesActifs().filter(function (t) { return t.serieBac && aleatoireOuvert(t); });
+}
+// Date d'entrée d'un thème dans la série aléatoire (config.js, ALEATOIRE_DES), ou rien
+function dateAleatoire(th) {
+  const R = typeof CONFIG !== "undefined" && CONFIG.ALEATOIRE_DES, c = R && R[donnees.profil.classe];
+  return c && c[th.id] !== undefined ? c[th.id] : undefined;
+}
+function aleatoireOuvert(th) { return ESSAI || dateAtteinte(dateAleatoire(th)); }
+function dateEnLettres(texte, avecAnnee) {
+  const d = dateLocale(texte), o = { day: "numeric", month: "long" };
+  if (avecAnnee) o.year = "numeric";
+  return d ? d.toLocaleDateString("fr-FR", o) : "";
 }
 
 
@@ -362,11 +373,49 @@ function basculer(liste, id) {
   if (i >= 0) liste.splice(i, 1); else liste.push(id);
   ecrireSauvegarde();
 }
-// Série Révision (config.js, REVISION) : liste d'automatismes de la classe, ou rien
-function listeRevision() {
+// Série Révision (config.js, REVISION) : réglage de la classe { automatismes, visibleDes }, ou rien
+function reglageRevision() {
   const R = typeof CONFIG !== "undefined" && CONFIG.REVISION;
-  const l = R && R[donnees.profil.classe];
-  return Array.isArray(l) && l.length ? l : null;
+  const r = R && R[donnees.profil.classe];
+  if (!r) return null;
+  const o = Array.isArray(r) ? { automatismes: r } : r;
+  return Array.isArray(o.automatismes) && o.automatismes.length ? o : null;
+}
+// "2027-01-08" -> ce jour à minuit, heure du téléphone ; null si la date est mal écrite
+function dateLocale(texte) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(texte));
+  if (!m) return null;
+  const d = new Date(+m[1], m[2] - 1, +m[3]);
+  return d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? d : null;
+}
+// Ce jour est-il arrivé ? Sans date : oui. Date mal écrite : non (la version de test le signale).
+function dateAtteinte(texte) {
+  if (texte === undefined) return true;
+  const d = dateLocale(texte);
+  return !!d && Date.now() >= d.getTime();
+}
+// Liste d'automatismes de la classe, ou rien. En version de test, la date ne cache jamais la série.
+function listeRevision() {
+  const r = reglageRevision();
+  return r && (ESSAI || dateAtteinte(r.visibleDes)) ? r.automatismes : null;
+}
+// Version de test : rappel de la date sur le bouton
+function rappelDateRevision() {
+  const r = ESSAI && reglageRevision();
+  if (!r || r.visibleDes === undefined) return "";
+  return '<span class="cb-sous">' + (dateLocale(r.visibleDes) ? "Test : visible par les élèves dès le " + dateEnLettres(r.visibleDes, true)
+    : "⚠️ Test : date visibleDes mal écrite dans config.js, série cachée aux élèves") + '</span>';
+}
+// Version de test : rappel de la date sur la bande du thème
+function rappelDateAleatoire(th) {
+  const t = ESSAI ? dateAleatoire(th) : undefined;
+  if (t === undefined) return "";
+  return dateLocale(t) ? " (test : dès le " + dateEnLettres(t) + " pour les élèves)" : " (⚠️ test : date mal écrite dans ALEATOIRE_DES)";
+}
+// Ce que les dates ouvrent aujourd'hui (pour savoir si l'accueil est à refaire)
+let datesAffichees = "";
+function signatureDates() {
+  return [!!listeRevision()].concat(themes().map(aleatoireOuvert)).join();
 }
 function titreRevision() { return (CONFIG.REVISION && CONFIG.REVISION.titre) || "Série Révision"; }
 // Les paires [thème, automatisme] de la Série Révision (les interrupteurs ne comptent pas)
@@ -451,6 +500,7 @@ function ecranAccueil() {
       '</div>';
   }
 
+  datesAffichees = signatureDates();
   const bacPossible = poolMelange().length > 0;
   const classe = classeActuelle();
   let themes = "";
@@ -466,7 +516,8 @@ function ecranAccueil() {
           '<span class="theme-texte"><span class="theme-nom">' + echapper(th.titre) + '</span>' +
           '<span class="theme-info">' + autosActifs(th).length + ' automatismes</span></span>' +
           badge + '<span class="chevron">›</span></button>' +
-        (th.serieBac ? '<div class="theme-inclure"><span>Inclure ce thème dans les séries aléatoires</span>' +
+        (th.serieBac && !aleatoireOuvert(th) ? '<div class="theme-inclure"><span>' + (dateLocale(dateAleatoire(th)) ? 'Dans les séries aléatoires à partir du ' + dateEnLettres(dateAleatoire(th)) : 'Bientôt dans les séries aléatoires') + '</span></div>' :
+         th.serieBac ? '<div class="theme-inclure"><span>Inclure ce thème dans les séries aléatoires' + rappelDateAleatoire(th) + '</span>' +
           interrupteur("basculer-theme", th.id, inclus, false, "Inclure « " + th.titre + " » dans les séries aléatoires") + '</div>' : "") +
         '</div>';
     } else {
@@ -489,7 +540,7 @@ function ecranAccueil() {
           '</button>' +
           (listeRevision() && poolRevision().length ? '<button class="carte-bac carte-revision" data-action="serie-revision">' +
             '<span class="cb-titre">📝 ' + echapper(titreRevision()) + '</span>' +
-            '<span class="cb-sous">' + NB_QUESTIONS_THEME + ' questions pour préparer l\'évaluation</span></button>' : "") +
+            '<span class="cb-sous">' + NB_QUESTIONS_THEME + ' questions pour préparer l\'évaluation</span>' + rappelDateRevision() + '</button>' : "") +
           '<h2 class="section">Thèmes</h2>' +
           '<div class="liste-themes">' + themes + '</div>'
         : '<div class="carte vide"><p><strong>Les thèmes de ta classe sont en préparation.</strong></p>' +
@@ -516,7 +567,7 @@ function badgeStat(st) {
 
 function ecranTheme() {
   const th = trouverTheme(etat.themeId);
-  const aleatoire = th.serieBac;
+  const aleatoire = th.serieBac && aleatoireOuvert(th);
   let autos = "";
   for (const a of autosActifs(th)) {
     autos += '<div class="auto' + (aleatoire && autoExclu(a) ? " exclu" : "") + '">' +
@@ -675,7 +726,14 @@ function ecranSerie() {
       '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
     : q.type === "nature"
     ? '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
-    : (q.type === "deux"
+    : (q.type === "etapes"
+    ? '<div class="saisies-etapes n' + q.parties.length + '">' + q.parties.map(function (pa, i) { return champSaisie(i, pa.titre, "champ"); }).join("") + '</div>' +
+      (q.titreChoix ? '<p class="titre-choix">' + q.titreChoix + '</p>' : "") +
+      '<div class="choix-reponse choix-etapes">' + q.choix.map(function (c) {
+        const juste = q.corrigee && q.choisi === c ? (c === q.reponse ? " juste" : " faux") : "";
+        return '<button class="choix' + (q.choisi === c ? " choisi" : "") + juste + '" data-choix="' + echapper(c) + '">' + echapper(c) + '</button>';
+      }).join("") + '</div>'
+    : q.type === "deux"
     ? '<div class="saisies-deux">' + q.parties.map(function (pa, i) {
         const juste = q.corrigee ? (q.resultats && q.resultats[i] ? " juste" : " faux") : "";
         return '<button type="button" class="champ' + (i === q.actif && !q.corrigee ? " actif" : "") + '" data-action="champ" data-i="' + i + '">' +
@@ -714,8 +772,10 @@ function clavier(q) {
   // Réponse à choisir parmi quelques mots (croissante / décroissante…)
   if (q.type === "choix") {
     const court = q.choix.every(function (c) { return c.length <= 4; });
-    return '<div class="choix-reponse' + (court ? " court" : "") + '">' + q.choix.map(function (c) {
-      return '<button class="choix' + (q.saisie === c ? " choisi" : "") + '" data-choix="' + echapper(c) + '">' + echapper(c) + '</button>';
+    // au moins quatre réponses courtes : sur deux colonnes, pour garder « Valider » à l'écran
+    const grille = !court && q.choix.length >= 4 && q.choix.every(function (c) { return c.length <= 19; });
+    return '<div class="choix-reponse' + (court ? " court" : grille ? " grille" : "") + '">' + q.choix.map(function (c) {
+      return '<button class="choix' + (q.saisie === c ? " choisi" : "") + '" data-choix="' + echapper(c) + '">' + italiqueX(echapper(c)) + '</button>';
     }).join("") + '</div><div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
   }
   // Nature d'une suite : trois boutons, puis la raison si la suite est arithmétique ou géométrique
@@ -755,6 +815,7 @@ function clavier(q) {
   // Touches propres à la question : « ; » pour plusieurs solutions, autres lettres
   // (égalité complète : la lettre de gauche, les autres lettres, puis « = »)
   const extras = q.type === "nature" ? []
+    : q.type === "etapes" ? (q.parties.some(function (p) { return p.type === "couple"; }) ? [";"] : []).concat(q.touches || [])
     : q.type === "solutions" || q.type === "deux" ? [";"].concat(q.touches || [])
     : q.type === "couple" ? [";"]
     : q.type === "intervalle" ? ["[", "]", ";", "∞", "∪"]
@@ -805,7 +866,7 @@ function taper(touche) {
     if (q.type === "nature" && (!q.nat || q.nat === q.choix[2])) return;
     if (touche === "del") q.saisies[i] = q.saisies[i].slice(0, -1);
     else if (q.saisies[i].length < 30) q.saisies[i] += touche;
-    q.saisie = q.type === "nature" ? q.nat + "|" + q.saisies[0] : q.saisies.join("|");
+    q.saisie = q.type === "nature" ? q.nat + "|" + q.saisies[0] : q.saisies.join("|") + (q.type === "etapes" ? "|" + q.choisi : "");
   } else if (touche === "del") q.saisie = q.saisie.slice(0, / ou $/.test(q.saisie) ? -4 : -1);
   else if (q.saisie.length < 30) q.saisie += touche;
   etat.message = "";
@@ -824,6 +885,20 @@ function detecterErreur(q, r) {
     const pa = q.parties[i], x = r.parties[i], debut = q.parties.length > 1 ? "Case " + (i + 1) + " : " : "";
     if (pa.genre === "condition" && x.bonsTermes) return debut + "les termes sont bons, mais pas le symbole. " + (pa.aide || "");
     return pa.aide ? debut + pa.aide : null;
+  }
+  if (q.type === "etapes") {
+    // d'abord la première case fausse, sinon le choix
+    const i = r.parties.findIndex(function (x) { return !x.ok; });
+    if (i >= 0) {
+      const pa = q.parties[i], x = r.parties[i];
+      for (const e of pa.erreurs || []) {
+        if (typeof e[0] === "number" ? x.valeur !== undefined && M.proche(x.valeur, e[0])
+          : x.valeurs && M.proche(x.valeurs[0], e[0][0]) && M.proche(x.valeurs[1], e[0][1])) return e[1];
+      }
+      return pa.aide || null;
+    }
+    for (const e of q.erreurs) if (e[0] === r.choix) return e[1];
+    return null;
   }
   if (q.type === "deux") {
     for (const e of q.erreurs) {
@@ -889,7 +964,7 @@ function valider() {
   etat.message = "";
   q.reponseEleve = q.saisie;
   q.ok = r.ok;
-  if (q.type === "deux" || q.type === "code") q.resultats = r.parties.map(function (x) { return x.ok; });
+  if (q.type === "deux" || q.type === "code" || q.type === "etapes") q.resultats = r.parties.map(function (x) { return x.ok; });
   if (q.type === "nature") q.resultats = [r.raisonOk];
   q.messageErreur = r.ok ? null : detecterErreur(q, r);
 
@@ -1187,11 +1262,15 @@ async function appliquerMiseAJour() {
 }
 
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") verifierMiseAJour();
+  if (document.visibilityState === "visible") { verifierMiseAJour(); actualiserDates(); }
 });
 window.addEventListener("pageshow", function (e) {
-  if (e.persisted) verifierMiseAJour();
+  if (e.persisted) { verifierMiseAJour(); actualiserDates(); }
 });
+// App restée ouverte jusqu'à une date réglée dans config.js : l'accueil se met à jour au retour
+function actualiserDates() {
+  if (donnees && etat.ecran === "accueil" && signatureDates() !== datesAffichees) afficher();
+}
 
 
 /* ============================================================
@@ -1206,6 +1285,7 @@ document.addEventListener("click", function (e) {
     const q = etat.serie.questions[etat.serie.index];
     if (!q.corrigee) {
       if (q.type === "nature") { q.nat = choix.dataset.choix; q.actif = 0; q.saisie = q.nat + "|" + q.saisies[0]; }
+      else if (q.type === "etapes") { q.choisi = choix.dataset.choix; q.saisie = q.saisies.join("|") + "|" + q.choisi; }
       else q.saisie = choix.dataset.choix;
       etat.message = ""; afficher();
     }

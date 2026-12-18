@@ -98,7 +98,7 @@ const AUTOS_FONCTIONS = (function () {
           carre: { role: "f(x) = x² + c (variante 3)", liste: ["c de −9 à 9, non nul", "solutions ± s, s de 1 à 7"] }
         },
         calculs: ["k est calculé à partir de la solution choisie"],
-        trous: { f: "l'expression de f", k: "le nombre dont on cherche l'antécédent", ax: "le terme en x", kb: "k − b", a: "a", aRel: "a entre parenthèses",
+        trous: { f: "l'expression de f", k: "le nombre dont on cherche l'antécédent", ax: "le terme en x", kb: "k − b", opB: "« soustrait b » ou « ajoute |b| »", a: "a", aRel: "a entre parenthèses",
                  s: "solution", sHTML: "solution sur deux étages", verif: "vérification « f(s) = … = k »", c: "c avec son signe", s2: "s²", sol: "les deux solutions" },
         variantes: [
           { nom: "f affine, solution entière", cle: "entier", poids: 12,
@@ -106,12 +106,12 @@ const AUTOS_FONCTIONS = (function () {
             corrige: "On résout {f} = {k}. {ax} = {k} − {bRel} = {kb}, donc x = {kb} ÷ {aRel} = <strong>{sHTML}</strong>.",
             astuce: "Vérifie : {verif}.",
             erreurs: [{ si: "f(k) (l'image de k)", message: "Tu as calculé l'image de {k}. Un antécédent de {k} est un nombre x tel que f(x) = {k}." },
-                      { si: "(k + b) ÷ a", message: "Quand {b} change de côté, il change de signe." }] },
+                      { si: "(k + b) ÷ a", message: "Pour isoler le terme en x, on {opB} aux deux membres." }] },
           { nom: "f affine, solution fractionnaire", cle: "fraction",
             enonces: ["Soit f la fonction définie par f(x) = {f}. Déterminer l'antécédent de {k} par f."], reponse: "{s}",
             corrige: "On résout {f} = {k}. {ax} = {k} − {bRel} = {kb}, donc x = {kb} ÷ {aRel} = <strong>{sHTML}</strong>.",
             erreurs: [{ si: "f(k) (l'image de k)", message: "Tu as calculé l'image de {k}. Un antécédent de {k} est un nombre x tel que f(x) = {k}." },
-                      { si: "(k + b) ÷ a", message: "Quand {b} change de côté, il change de signe." }] },
+                      { si: "(k + b) ÷ a", message: "Pour isoler le terme en x, on {opB} aux deux membres." }] },
           { nom: "f(x) = x² + c (deux antécédents)", cle: "carre", poids: 2,
             enonces: ["Soit f la fonction définie par f(x) = {f}. Déterminer les antécédents de {k} par f."], reponse: "{sol}",
             consigne: "Donne tous les antécédents, séparés par « ; ».",
@@ -134,7 +134,7 @@ const AUTOS_FONCTIONS = (function () {
         if (cle === "entier") { s = nz(-8, 8); k = a * s + b; }
         else { do { k = entier(-15, 15); } while ((k - b) % a === 0); s = (k - b) / a; }
         return fabriquer(t.V, opts, {
-          f: affine(a, b), k: nombre(k), ax: a === 1 ? "x" : a === -1 ? "−x" : nombre(a) + "x", b: nombre(b), bRel: rel(b), kb: nombre(k - b),
+          f: affine(a, b), k: nombre(k), ax: a === 1 ? "x" : a === -1 ? "−x" : nombre(a) + "x", b: nombre(b), opB: b > 0 ? "soustrait " + b : "ajoute " + (-b), bRel: rel(b), kb: nombre(k - b),
           a: nombre(a), aRel: rel(a), s: fracTexte(k - b, a), sHTML: fracHTML(k - b, a),
           verif: Number.isInteger(s) ? "f(" + nombre(s) + ") = " + nombre(a) + " × " + rel(s) + (b > 0 ? " + " + b : " − " + (-b)) + " = " + nombre(k) : ""
         }, { type: "fraction", reponse: s, erreurs: [a * k + b, arrondi((k + b) / a)] });

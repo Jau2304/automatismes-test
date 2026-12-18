@@ -691,3 +691,18 @@ pre.code .trou.actif .saisie .curseur { display: inline-block; }
 pre.code .trou .saisie.juste { border: 2px solid var(--vert); }
 pre.code .trou .saisie.faux { border: 2px solid var(--rouge); }
 .clavier-extra .k-code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+/* ---------- v0.12.2 ---------- */
+/* Réponse en étapes : des cases côte à côte, puis un choix */
+.saisies-etapes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.saisies-etapes.n1 { grid-template-columns: 1fr; }
+.saisies-etapes.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.saisies-etapes .champ { min-width: 0; }
+.saisies-etapes .saisie { font-size: 1.15rem; padding-left: 10px; padding-right: 6px; }
+.titre-choix { margin: 10px 2px 0; font-weight: 600; }
+.choix-reponse.choix-etapes { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0 0; gap: 8px; }
+.choix-reponse.choix-etapes .choix { min-height: 42px; padding: 6px 8px; font-size: 1rem; }
+.choix-reponse.choix-etapes .choix.juste { background: var(--vert); border-color: var(--vert); color: #fff; }
+.choix-reponse.choix-etapes .choix.faux { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.choix-reponse.grille { display: grid; grid-template-columns: 1fr 1fr; }
+.choix-reponse.grille .choix { padding: 12px 6px; font-size: 1rem; }

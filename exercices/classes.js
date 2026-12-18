@@ -128,7 +128,7 @@ const CLASSES = [
         "suite-recurrence": { variantes: { "avec-n": false, carre: false } },
         "suite-modeliser": { variantes: { "hausse-ajout": false, "retrait-pourcentage": false } }
       }) },
-      { id: "second-degre", titre: "Second degré", visible: false, serieBac: false, automatismes: [] },
+      { id: "second-degre", titre: "Second degré", visible: true, serieBac: true, automatismes: tous(AUTOS_SECOND_DEGRE_TECHNO) },
       { id: "probabilites", titre: "Probabilités", visible: false, serieBac: false, automatismes: [] }
     ]
   },
@@ -153,7 +153,7 @@ const CLASSES = [
       { id: "evolutions", titre: "Taux d'évolution", visible: true, serieBac: true, automatismes: tous(AUTOS_EVOLUTIONS) },
       { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS) },
       { id: "fonctions-affines", titre: "Fonctions affines et droites", visible: true, serieBac: true, automatismes:
-        tous(AUTOS_FONCTIONS_AFFINES, { "aff-signe": false }) },
+        tous(AUTOS_FONCTIONS_AFFINES, { "aff-signe": false, "aff-variations": false }) },
       { id: "second-degre", titre: "Second degré", visible: true, serieBac: true, automatismes: tous(AUTOS_SECOND_DEGRE) },
       { id: "suites", titre: "Suites : généralités", visible: true, serieBac: true, automatismes: tous(AUTOS_SUITES, {
         "suite-explicite": { variantes: { affine: { poids: 9 }, carre: { poids: 6 }, complet: { poids: 2 }, puissance: { poids: 2 }, quotient: { poids: 2 }, "puissance-affine": { poids: 2 } } },
@@ -189,7 +189,8 @@ const CLASSES = [
         pris(AUTOS_CALCUL_LITTERAL, ["lit-equations", "lit-produit-nul"]).concat(
           pris(AUTOS_ALGEBRE, ["eq-carre", "eq-quotient-nul", "lit-inequations", "eq-quotients", "eq-identite-remarquable"]),
           [regle(pris(AUTOS_ALGEBRE, ["eq-mise-en-equation"])[0], { bientot: true }), BIENTOT_MODELISER_INEQUATION]) },
-      { id: "reperage", titre: "Repérage dans le plan", visible: true, serieBac: true, automatismes: tous(AUTOS_REPERAGE) }
+      { id: "reperage", titre: "Repérage dans le plan", visible: true, serieBac: true, automatismes: tous(AUTOS_REPERAGE) },
+      { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS) }
     ]
   }
 ];
@@ -208,6 +209,7 @@ const BANQUE = [
   { id: "nombres", titre: "Nombres (puissances, comparaisons, unités)", automatismes: AUTOS_NOMBRES },
   { id: "algebre", titre: "Algèbre (inéquations, formules, signes)", automatismes: AUTOS_ALGEBRE },
   { id: "second-degre", titre: "Second degré", automatismes: AUTOS_SECOND_DEGRE },
+  { id: "second-degre-techno", titre: "Second degré (1re STMG)", automatismes: AUTOS_SECOND_DEGRE_TECHNO },
   { id: "suites-arith", titre: "Suites arithmétiques", automatismes: AUTOS_SUITES_ARITH },
   { id: "suites-geo", titre: "Suites géométriques", automatismes: AUTOS_SUITES_GEO },
   { id: "derivation", titre: "Dérivation", automatismes: AUTOS_DERIVATION },

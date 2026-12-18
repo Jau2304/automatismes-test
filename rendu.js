@@ -16,7 +16,8 @@ function sansBalises(html) {
   return html
     .replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "$1/$2")
     .replace(/<sup>(.*?)<\/sup>/g, "^$1")
-    .replace(/<[^>]+>/g, "");
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&");
 }
 
 
@@ -39,7 +40,7 @@ function preparerQuestion(q, theme, auto) {
   q.themeId = theme.id;
   q.saisie = "";
   // Réponse en deux cases (par ex. valeurs interdites, puis solutions)
-  if (q.type === "deux" || q.type === "code") { q.saisies = q.parties.map(function () { return ""; }); q.actif = 0; }
+  if (q.type === "deux" || q.type === "code" || q.type === "etapes") { q.choisi = ""; q.saisies = q.parties.map(function () { return ""; }); q.actif = 0; }
   if (q.type === "nature") { q.saisies = [""]; q.actif = 0; q.nat = null; }
   q.reponseEleve = null;
   q.ok = false;
@@ -65,7 +66,8 @@ function preparerQuestion(q, theme, auto) {
 const LIBELLE_TOUCHE = { U: "u<sub>n+1</sub>", u: "u<sub>n</sub>", x: '<span class="vx">x</span>' };
 
 function joli(saisie) {
-  return echapper(saisie).replace(/\*/g, "×").replace(/-/g, "−").replace(/;/g, " ; ")
+  // « ; » avant echapper() : sinon celui de « &lt; » serait espacé
+  return echapper(String(saisie).replace(/;/g, " ; ")).replace(/\*/g, "×").replace(/-/g, "−")
     .replace(/=/g, " = ")
     .replace(/\^(−?\d+|n|\([^)]*\))/g, "<sup>$1</sup>")
     // lettres isolées seulement (pas dans un mot comme « géométrique »)
@@ -82,8 +84,9 @@ function joliReponse(q, saisie) {
     return echapper(m[0]) + (m[0] !== q.choix[2] && m[1] ? ", raison " + joli(m[1]) : "");
   }
   if (q.type === "code") return String(saisie).split("|").map(function (x, i) { return (q.parties.length > 1 ? "case " + (i + 1) + "&nbsp;: " : "") + "<code>" + echapper(x) + "</code>"; }).join(" · ");
-  if (q.type !== "deux") return joli(saisie);
+  if (q.type !== "deux" && q.type !== "etapes") return joli(saisie);
   const m = String(saisie).split("|");
+  if (q.type === "etapes") return q.parties.map(function (pa, i) { return echapper(pa.titre) + "&nbsp;: " + joli(m[i] || ""); }).concat([echapper(m[q.parties.length] || "")]).join(" · ");
   return q.parties.map(function (pa, i) { return echapper(pa.titre) + "&nbsp;: " + joli(m[i] || ""); }).join(" · ");
 }
 
@@ -185,7 +188,8 @@ function svgGraphique(g) {
     }
     const coul = c.couleur || couleurs[i];
     s += '<path d="' + d + '" fill="none" stroke="' + coul + '" stroke-width="2.4" clip-path="url(#' + id + ')"/>';
-    s += '<circle cx="' + X(a) + '" cy="' + Y(c.noeuds[0][1]) + '" r="2.6" fill="' + coul + '"/>' +
+    // c.infinie : la courbe continue hors du cadre (pas de point aux extrémités)
+    if (!c.infinie) s += '<circle cx="' + X(a) + '" cy="' + Y(c.noeuds[0][1]) + '" r="2.6" fill="' + coul + '"/>' +
          '<circle cx="' + X(b) + '" cy="' + Y(c.noeuds[c.noeuds.length - 1][1]) + '" r="2.6" fill="' + coul + '"/>';
     if (c.nom) {
       const pos = c.etiquette || [b, c.noeuds[c.noeuds.length - 1][1]];

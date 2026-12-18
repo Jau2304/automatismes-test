@@ -27,6 +27,7 @@ La progression de chaque élève est enregistrée sur son propre téléphone
 | `outils.js` | Outils communs (tirage des variantes, remplissage des modèles, courbes, intervalles…) |
 | `proportions.js`, `evolutions.js`, `calcul-numerique.js`, `calcul-litteral.js`, `fonctions.js`, `fonctions-affines.js`, `suites.js` | Les automatismes de la banque, utilisés par la 1re STMG (et en partie par la 1re Spé) |
 | `nombres.js`, `algebre.js`, `second-degre.js`, `suites-ag.js`, `derivation.js` | Les automatismes ajoutés pour la 1re Spé (v0.9) |
+| `second-degre-techno.js` | Le second degré de la 1re STMG (v0.12.2), sans discriminant ni formule du sommet |
 | `ensembles.js`, `arithmetique.js`, `racines.js`, `ensembles-nombres.js`, `reperage.js` | Les automatismes ajoutés pour la Seconde (v0.10), qui utilise aussi des automatismes des autres fichiers |
 | `classes.js` | **Les classes** (1re STMG, 1re Spé maths, 2de) : pour chacune, ses thèmes et les automatismes qu'elle prend dans la banque |
 
@@ -104,6 +105,7 @@ Leur progression est conservée.
   pas de racine au dénominateur) ; une forme juste mais non simplifiée est signalée sans être comptée fausse.
 - **Solutions avec √** (par ex. x² = 12) : chaque solution peut s'écrire avec √, la forme simplifiée est exigée (2√3).
 - **Deux cases** (équations avec quotients) : une case pour les valeurs interdites, une pour les solutions ; l'élève touche une case pour la remplir. La question est juste si les deux cases le sont.
+- **Réponse en étapes** : une ou plusieurs cases (nombre, coordonnées ou longueur), puis un choix ; la question est juste si tout l'est. Pour une longueur, √20 et 2√5 sont acceptés, pas une valeur approchée.
 - **Inégalité** (lire un intervalle) : x > 3, 3 < x, −2 ≤ x < 5, et « ou » pour une réunion ; toute écriture juste est acceptée.
 - **Nature d'une suite** : trois boutons ; « arithmétique » ou « géométrique » fait apparaître une case pour la raison.
 - **Programme Python à trous** : jusqu'à trois cases dans le code ; chaque case est comparée en valeur (u = u + 3 et u = 3 + u sont acceptés) ; pour une condition de boucle, le symbole est contrôlé.
@@ -187,7 +189,18 @@ relecture affiche la part de chaque automatisme dans les thèmes qui l'utilisent
 
 ## Série Révision (temporaire)
 
-`REVISION` dans `config.js` : pour chaque classe, la liste des automatismes (par leur id)
-d'une évaluation. Un bouton « Série Révision » apparaît alors sous la série aléatoire :
-10 questions tirées dans cette liste, corrigées une par une, sans tenir compte des
-interrupteurs. `REVISION: null` la retire.
+`REVISION` dans `config.js` : pour chaque classe, un bloc avec la liste des automatismes
+(par leur id) d'une évaluation. Un bouton « Série Révision » apparaît alors sous la série
+aléatoire : 10 questions tirées dans cette liste, corrigées une par une, sans tenir compte
+des interrupteurs. `REVISION: null` la retire.
+
+`visibleDes: "2027-01-08"` (facultatif) : le bouton n'apparaît qu'à partir de ce jour à
+minuit, d'après la date du téléphone, sans nouvelle publication. Dans la version de test,
+le bouton est toujours visible et rappelle la date. Une date mal écrite cache la série aux
+élèves (un avertissement s'affiche en version de test).
+
+## Date d'entrée d'un thème dans la série aléatoire
+
+`ALEATOIRE_DES` dans `config.js` : pour un thème publié avant d'être vu en classe, le jour à
+partir duquel ses questions tombent dans la Série aléatoire. D'ici là, le thème est ouvert
+(série sur le thème, fiches) et sa bande indique la date. Sans effet en version de test.

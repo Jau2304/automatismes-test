@@ -456,10 +456,28 @@ const M = (function () {
        "expression"   une expression avec les lettres q.lettres (par défaut x),
                       q.forme facultative : "reduite", "developpee", "factorisee"
        "solutions"    une liste de nombres séparés par « ; »
+       "etapes"       plusieurs cases (q.parties, chacune avec son type : "nombre", "couple",
+                      "longueur"…), puis un choix (q.choix, q.reponse)
        "intervalle"   un intervalle ou une réunion d'intervalles ; q.souple = true :
                       les crochets aux bornes finies ne sont pas contrôlés
      Renvoie { valide: false, message } si la saisie ne peut pas être
      évaluée (elle n'est alors pas comptée), sinon { valide: true, ok, … }. */
+
+  // Une longueur exacte : un entier, √n ou k√n. La forme simplifiée n'est pas exigée
+  // (√20 et 2√5 sont acceptés), mais le calcul doit être fait jusqu'au bout.
+  function verifierLongueur(saisie, pa) {
+    const s = normaliser(String(saisie || "").trim());
+    const m = /^(?:(\d+)\*?)?√(?:(\d+)|\((\d+)\))$/.exec(s);
+    const exemple = "écris un entier ou une racine, par exemple 5, √20 ou 2√5.";
+    if (!m) {
+      if (/^\d+$/.test(s)) { const v = Number(s); return { valide: true, ok: proche(v * v, pa.carre), valeur: v }; }
+      if (/^\d+\.\d+$/.test(s)) return { valide: false, message: "donne la valeur exacte, avec √ (pas une valeur approchée)." };
+      return { valide: false, message: exemple };
+    }
+    const n = Number(m[2] || m[3]), k = m[1] ? Number(m[1]) : 1;
+    if (Number.isInteger(Math.sqrt(n))) return { valide: false, message: "√" + n + " est un nombre entier : calcule-le." };
+    return { valide: true, ok: k * k * n === pa.carre, valeur: k * Math.sqrt(n) };
+  }
 
   const SANS_CALCUL = "Donne directement le résultat, sans calcul.";
 
@@ -526,6 +544,20 @@ const M = (function () {
       const r = q.parties.map(function (pa, i) { return verifierTrou(morceaux[i], pa); });
       for (let i = 0; i < r.length; i++) if (!r[i].valide) return { valide: false, message: (r.length > 1 ? "Case " + (i + 1) + " : " : "") + r[i].message };
       return { valide: true, ok: r.every(function (x) { return x.ok; }), parties: r };
+    }
+
+    if (q.type === "etapes") {
+      // plusieurs cases (calculs intermédiaires), puis un choix : « case 1|case 2|…|choix »
+      const morceaux = String(saisie || "").split("|");
+      if (q.parties.some(function (_, i) { return !(morceaux[i] || "").trim(); })) {
+        return { valide: false, message: q.parties.length > 1 ? "Remplis toutes les cases." : "Remplis la case." };
+      }
+      const r = q.parties.map(function (pa, i) { return pa.type === "longueur" ? verifierLongueur(morceaux[i], pa) : verifier(morceaux[i], pa); });
+      for (let i = 0; i < r.length; i++) if (!r[i].valide) return { valide: false, message: q.parties[i].titre + " : " + r[i].message };
+      const ch = morceaux[q.parties.length] || "";
+      if (q.choix.indexOf(ch) < 0) return { valide: false, message: "Choisis aussi une réponse sous les cases." };
+      const choixOk = ch === q.reponse;
+      return { valide: true, ok: choixOk && r.every(function (x) { return x.ok; }), parties: r, choixOk: choixOk, choix: ch };
     }
 
     if (q.type === "deux") {

@@ -34,9 +34,18 @@ for (const c of C) for (const th of c.themes) for (const a of th.automatismes) {
         : q.type === 'solutions' ? Array.isArray(e[0]) && e[0].every(x => typeof x === 'number')
         : q.type === 'deux' ? Array.isArray(e[0]) && e[0].length === 2 && e[0].every(l => l === null || (Array.isArray(l) && l.every(x => typeof x === 'number')))
         : q.type === 'expression' ? typeof e[0] === 'function'
-        : q.type === 'choix' || q.type === 'nature' ? q.choix.indexOf(e[0]) >= 0
+        : q.type === 'choix' || q.type === 'nature' || q.type === 'etapes' ? q.choix.indexOf(e[0]) >= 0
         : q.type === 'intervalle' || q.type === 'inegalite' ? Array.isArray(e[0]) : typeof e[0] === 'number';
       if (!okForme) { pb++; if (pb < 20) console.log('FORME ERREUR', c.id, a.id, JSON.stringify(e[0])); }
+    }
+    // réponse en étapes : textes des cases, et une case fausse ou un mauvais choix doivent être refusés
+    if (q.type === 'etapes') {
+      const ts = q.parties.map(p => p.titre + (p.aide || '') + (p.erreurs || []).map(e => e[1]).join('')).join('') + (q.titreChoix || '');
+      if (/NaN|undefined|Infinity|\bnull\b|\{\w+\}/.test(ts)) { pb++; console.log('TEXTE CASE', c.id, a.id, ts.slice(0, 150)); }
+      const m = s.split('|');
+      for (let k = 0; k < q.parties.length; k++) { const f = m.slice(); f[k] = q.parties[k].type === 'couple' ? '77;77' : '777'; const x = M.verifier(f.join('|'), q); if (!x.valide || x.ok || x.parties[k].ok) { pb++; console.log('CASE FAUSSE ACCEPTÉE', a.id); } }
+      for (const ch of q.choix) if (ch !== q.reponse) { const f = m.slice(); f[m.length - 1] = ch; const x = M.verifier(f.join('|'), q); if (!x.valide || x.ok) { pb++; console.log('CHOIX FAUX ACCEPTÉ', a.id); } }
+      for (const p of q.parties) for (const e of p.erreurs || []) if (JSON.stringify(e[0]) === JSON.stringify(p.reponse)) { pb++; console.log('ERREUR = RÉPONSE', a.id, p.titre); }
     }
     // une erreur reconnue ne doit jamais être acceptée comme juste
     for (const e of q.erreurs) {

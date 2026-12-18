@@ -285,7 +285,7 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
         valeurs: { droite: { role: "la droite y = ax + b et le point", liste: ["a de −5 à 5, non nul", "b de −9 à 9, non nul", "abscisse du point de −6 à 6, non nulle"] } },
         calculs: ["ordonnée du point = a × abscisse + b"],
         trous: { eq: "l'équation de la droite", x0: "l'abscisse", x0Rel: "l'abscisse entre parenthèses", y0: "l'ordonnée", a: "a", aRel: "a entre parenthèses",
-                 plusB: "« + b » ou « − |b| »", f: "ax + b", y0b: "y − b", ax0: "a × abscisse", b: "b" },
+                 plusB: "« + b » ou « − |b| »", f: "ax + b", y0b: "y − b", opB: "« soustrait b » ou « ajoute |b| »", ax0: "a × abscisse", b: "b" },
         variantes: [
           { nom: "On connaît x, on cherche y", cle: "y",
             enonces: ["Le point A({x0} ; ?) appartient à la droite d'équation {eq}. Quelle est son ordonnée ?"], reponse: "{y0}",
@@ -300,7 +300,7 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
             corrige: "On résout {f} = {y0} : {a}x = {y0b}, donc x = {y0b} ÷ {aRel} = <strong>{x0}</strong>.",
             astuce: "Vérifie : {a} × {x0Rel}{plusB} = {y0}.",
             erreurs: [{ si: "a × y + b (image de y)", message: "Tu as calculé l'image de {y0}. Ici {y0} est l'ordonnée : on cherche x." },
-                      { si: "(y + b) ÷ a", message: "Quand {b} change de côté, il change de signe." }] }
+                      { si: "(y + b) ÷ a", message: "Pour isoler le terme en x, on {opB} aux deux membres." }] }
         ]
       },
       generer(opts) {
@@ -308,9 +308,74 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
         const t = tirerVariante(this.modele, opts);
         const a = nz(-5, 5), b = nz(-9, 9), x0 = nz(-6, 6), y0 = a * x0 + b;
         const vals = { eq: "y = " + affine(a, b), f: affine(a, b), x0: nombre(x0), x0Rel: rel(x0), y0: nombre(y0), a: nombre(a), aRel: rel(a), plusB: plusB(b),
-                       y0b: nombre(y0 - b), ax0: nombre(a * x0), b: nombre(b) };
+                       opB: b > 0 ? "soustrait " + b : "ajoute " + (-b), y0b: nombre(y0 - b), ax0: nombre(a * x0), b: nombre(b) };
         if (t.V.cle === "y") return fabriquer(t.V, opts, vals, { type: "nombre", reponse: y0, astuce: { cle: x0 < 0 ? "negatif" : "autre" }, erreurs: [arrondi((x0 - b) / a)] });
         return fabriquer(t.V, opts, vals, { type: "fraction", reponse: x0, erreurs: [a * y0 + b, arrondi((y0 + b) / a)] });
+      }
+    },
+
+    /* ---------- 6 bis. Variations d'une fonction affine ---------- */
+    {
+      id: "aff-variations",
+      titre: "Variations d'une fonction affine",
+      fiche: `
+        <div class="formule">f(x) = ax + b</div>
+        <p class="exemple">· Si a &gt; 0, f est <strong>croissante</strong> sur ℝ.<br>
+          · Si a &lt; 0, f est <strong>décroissante</strong> sur ℝ.<br>
+          · Si a = 0, f est <strong>constante</strong>.</p>
+        <p>On repère donc a, le nombre qui multiplie x, et on regarde son signe. Le nombre b ne joue aucun rôle.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f(x) = 5 − 2x<br>
+          Le nombre qui multiplie x est a = −2.<br>
+          a est négatif : f est décroissante sur ℝ.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : f(x) = 3x − 7 ; comparer f(1) et f(4).<br>
+          a = 3 est positif : f est croissante sur ℝ.<br>
+          1 &lt; 4, et une fonction croissante conserve l'ordre.<br>
+          Donc f(1) &lt; f(4).</div>`,
+      modele: {
+        valeurs: {
+          a: { role: "le coefficient a", liste: ["de −6 à 6, non nul (0 pour la variante « constante », fraction 1/2 à 3/4 pour la variante 3)"] },
+          b: { role: "la constante b", liste: ["de −9 à 9, non nulle"] }
+        },
+        calculs: ["signe de a"],
+        trous: { f: "l'expression de f", a: "a", signeA: "« positif », « négatif » ou « nul »", sens: "le sens de variation", u: "le plus petit nombre", v: "le plus grand", ordre: "« conserve » ou « inverse »", rep: "la comparaison" },
+        enonces: ["Soit f la fonction définie sur ℝ par f(x) = {f}. Quel est le sens de variation de f ?"],
+        reponse: "{sens}",
+        corrige: "Le nombre qui multiplie x est a = {a}.<br>a est {signeA} : f est <strong>{sens}</strong> sur ℝ.",
+        erreurs: [{ si: "l'inverse", message: "Regarde le signe du nombre qui multiplie x : a = {a}." }, { si: "constante", message: "f est constante seulement si a = 0. Ici a = {a}." }],
+        variantes: [
+          { nom: "ax + b", cle: "standard", poids: 3 },
+          { nom: "b + ax (ordre inversé)", cle: "inverse", poids: 3 },
+          { nom: "a fractionnaire", cle: "fraction" },
+          { nom: "Constante (a = 0)", cle: "constante",
+            corrige: "f(x) ne dépend pas de x : a = 0.<br>f est <strong>constante</strong> sur ℝ.",
+            erreurs: [{ si: "croissante", message: "Il n'y a pas de terme en x : a = 0." }, { si: "décroissante", message: "Il n'y a pas de terme en x : a = 0." }] },
+          { nom: "Comparer deux images", cle: "comparer", poids: 2,
+            enonces: ["Soit f la fonction définie sur ℝ par f(x) = {f}. Sans calculer les images, comparer f({u}) et f({v})."],
+            reponse: "{rep}",
+            corrige: "a = {a} est {signeA} : f est {sens} sur ℝ.<br>{u} &lt; {v}, et une fonction {sens} {ordre} l'ordre.<br>Donc <strong>{rep}</strong>.",
+            erreurs: [{ si: "l'ordre contraire", message: "a = {a} est {signeA} : f est {sens}, donc elle {ordre} l'ordre." }] }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        const SENS = ["croissante", "décroissante", "constante"], b = nz(-9, 9);
+        if (v === "constante") return fabriquer(t.V, opts, { f: nombre(b), a: "0", signeA: "nul", sens: "constante" },
+          { type: "choix", choix: SENS, reponse: "constante", erreurs: ["croissante", "décroissante"] });
+        let a = nz(-6, 6), aT = nombre(a), f = v === "inverse" ? termes([[b, 0], [a, 1]]) : affine(a, b);
+        if (v === "fraction") {
+          const fr = choix([[1, 2], [1, 3], [2, 3], [3, 4]]), s = choix([1, -1]);
+          a = s * fr[0] / fr[1]; aT = fracHTML(s * fr[0], fr[1]);
+          f = Math.random() < 0.5 ? aT + "x" + plusB(b) : nombre(b) + (s > 0 ? " + " : " − ") + F(fr[0], fr[1]) + "x";
+        }
+        const sens = a > 0 ? "croissante" : "décroissante", base = { f: f, a: aT, signeA: a > 0 ? "positif" : "négatif", sens: sens };
+        if (v === "comparer") {
+          const u = entier(-6, 5), w = u + entier(1, 5), ec = function (s) { return "f(" + nombre(u) + ") " + s + " f(" + nombre(w) + ")"; };
+          const inf = ec("<"), sup = ec(">"), rep = a > 0 ? inf : sup;
+          return fabriquer(t.V, opts, Object.assign(base, { u: nombre(u), v: nombre(w), ordre: a > 0 ? "conserve" : "inverse", rep: rep.replace("<", "&lt;").replace(">", "&gt;") }),
+            { type: "choix", choix: [inf, sup], reponse: rep, saisieAttendue: rep, erreurs: [a > 0 ? sup : inf] });
+        }
+        return fabriquer(t.V, opts, base, { type: "choix", choix: SENS, reponse: sens, erreurs: [a > 0 ? "décroissante" : "croissante", "constante"] });
       }
     },
 
