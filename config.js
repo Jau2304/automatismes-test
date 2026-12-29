@@ -12,7 +12,7 @@ const CONFIG = {
      À partir de la 1.0 : 1.x pour une nouveauté majeure, 1.x.y pour une version publiée
      intermédiaire, 1.x.y.z pour une version de test.
      Garder les guillemets droits. */
-  VERSION: "0.12.6",
+  VERSION: "0.12.7",
 
   /* ---------- Signalements ----------
      Collez ici, entre les guillemets, le « lien pré-rempli » du formulaire Google

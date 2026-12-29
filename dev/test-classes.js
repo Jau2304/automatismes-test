@@ -9,7 +9,7 @@ const ctx = {}; vm.createContext(ctx);
 // Les fichiers chargés par l'app, lus dans index.html (même ordre)
 const html = fs.readFileSync('index.html', 'utf8');
 const L = ['config.js'].concat(JSON.parse('[' + /\[\s*("maths\.js"[\s\S]*?)\]\.forEach/.exec(html)[1] + ']').filter(f => f !== 'app.js'));
-vm.runInContext(L.map(f => fs.readFileSync(f, 'utf8')).join('\n') + ';this.M=M;this.C=CLASSES;this.prep=preparerQuestion;this.SB=sansBalises;this.JR=joliReponse;this.SA=SAISIE;', ctx);
+vm.runInContext(L.map(f => fs.readFileSync(f, 'utf8')).join('\n') + ';this.M=M;this.C=CLASSES;this.prep=preparerQuestion;this.SB=sansBalises;this.JR=joliReponse;this.SA=SAISIE;this.IX=italiqueX;', ctx);
 const { M, C, prep, SB, JR, SA } = ctx;
 const sansB = h => String(h).replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g,'($1)/($2)').replace(/u<sub>n\+1<\/sub>/g,'U').replace(/u<sub>n<\/sub>/g,'u').replace(/<sup>(.*?)<\/sup>/g,(m,c)=>/^[0-9n]+$/.test(c)?'^'+c:'^('+c+')').replace(/<[^>]+>/g,'');
 const versSaisie = s => sansB(s).replace(/[  ]/g,'').replace(/\s*(€|abonnés|habitants|visiteurs)$/,'').replace(/\s+/g,'').replace(/−/g,'-').replace(/×/g,'*');
@@ -29,8 +29,10 @@ for (const [seq, att] of [
   ['F3▶4;F1▶2', '3/4;1/2'], [']F1▶2;3[', ']1/2;3['], ['x<F1▶2 ou x>3', 'x<1/2 ou x>3'],
   ['2^n-2', '2^(n-2)'], ['2^n▶-2', '2^n-2'], ['2^n▶^-2', '2^(n-2)'], ['x^2▶+1', 'x^2+1'], ['x²^', 'x^2'], ['10^-3', '10^-3'], ['10^2▶5', '10^(2)5'], ['x^2▶²', 'x^2'],
   ['Fx▶2▶^2', '(x/2)^2'], ['F5▶2^3', '5/(2^3)'], ['5/2^3', '5/2^3'],
+  ['√20', '√20'], ['2√5', '2√5'], ['√20▶²', '(√20)²'], ['√x+1▶+2', '√(x+1)+2'], ['F√5▶+1▶2', '(√5+1)/2'], ['√5▶3', '(√5)3'], ['√', '!'], ['√5⌫⌫', ''],
+  ['2+^3', '2+3'], ['2*²', '2*'], ['²', ''], ['(^2', '(2'], ['(x+1)^2', '(x+1)^2'], ['x²', 'x²'],
   ['_n+1▶=_n▶+3', 'U=u+3'], ['_n+1=2*_n*3', 'U=2*u*3'], ['_n-1▶', '!'],
-  ['F3', '!'], ['F▶3', '!'], ['2^', '!'], ['^2', '!'], ['F3▶4⌫⌫⌫', ''], ['2^3⌫⌫', '2'], ['F3▶4⌫5', '3/5'], ['F3▶4▶⌫⌫5', '3/5'], ['F3▶4▲⌫7', '7/4'], ['F3▶4▲▼⌫9', '3/9'], ['3/4⌫5', '3/5'], ['123◀◀⌫5', '523'], ['123◀◀4', '1423']
+  ['F3', '!'], ['F▶3', '!'], ['2^', '!'], ['^2', '2'], ['F3▶4⌫⌫⌫', ''], ['2^3⌫⌫', '2'], ['F3▶4⌫5', '3/5'], ['F3▶4▶⌫⌫5', '3/5'], ['F3▶4▲⌫7', '7/4'], ['F3▶4▲▼⌫9', '3/9'], ['3/4⌫5', '3/5'], ['123◀◀⌫5', '523'], ['123◀◀4', '1423']
 ]) rejouer('touches ' + seq, lu(seq), att);
 // aucune suite de touches ne doit casser les boîtes, et tout doit pouvoir s'effacer
 { const K = '0,1,2,n,x,+,-,*,(,),/,F,F,^,^,²,_,=,;,√,⌫,⌫,◀,▶,▲,▼, ou '.split(',');
@@ -38,7 +40,7 @@ for (const [seq, att] of [
     let s = '', p = 0;
     for (let k = 0; k < 14; k++) {
       const t = M.choix(K); if (DEPL[t]) p = SA.deplacer(s, p, DEPL[t]); else { const r = t === '⌫' ? SA.effacer(s, p) : SA.taper(s, p, t === 'F' ? 'frac' : t); s = r.s; p = r.p; }
-      let prof = 0, casse = p < 0 || p > SA.signes(s).length; for (const c of s) { if ('\uE000\uE002\uE003'.includes(c)) prof++; if (c === '\uE004') prof--; if (prof < 0) casse = true; }
+      let prof = 0, casse = p < 0 || p > SA.signes(s).length; for (const c of s) { if ('\uE000\uE002\uE003\uE005'.includes(c)) prof++; if (c === '\uE004') prof--; if (prof < 0) casse = true; }
       if (casse || prof) { pb++; console.log('BOÎTES CASSÉES', JSON.stringify(s)); break; }
     }
     SA.lineariser(s); SA.html(s, { curseur: p, reperes: true });
@@ -56,6 +58,10 @@ rejouer('texte exposant', SB('0,5<sup>n−2</sup>'), '0,5^(n−2)');
 rejouer('texte exposant simple', SB('3<sup>n</sup> + 2<sup>−3</sup>'), '3^n + 2^−3');
 rejouer('texte fraction', SB(JR({ type: 'expression' }, frappe('F2x+1▶x-3'))), '(2x+1)/(x−3)');
 rejouer('texte exposant tapé', SB(JR({ type: 'expression' }, frappe('2*0,5^n-2'))), '2×0,5^(n−2)');
+rejouer('texte racine', SB(ctx.IX('AB = √20 et √(x + 1)/2')), 'AB = √20 et √(x + 1)/2');
+rejouer('guillemets', ctx.IX('« oui » ; il y a 2y = x'), '«\u00a0oui\u00a0» ; il y a 2<span class="vx">y</span> = <span class="vx">x</span>');
+{ const q = { type: 'expression', lettres: ['x'], forme: 'canonique', reponseFonction: e => 2 * (e.x - 3) * (e.x - 3) + 1 };
+  for (const [s, ok] of [['2(x-3)²+1', true], ['1+2(x-3)^2', true], ['2(-3+x)²+1', true], ['2x²-12x+19', false], ['2(x-3)(x-3)+1', false]]) { const x = M.verifier(s, q); rejouer('canonique ' + s, !!(x.valide && x.ok), ok); } }
 rejouer('texte < et >', SB(JR({ type: 'inegalite' }, 'x>1 ou 8≤x<9')), 'x>1 ou 8≤x<9');
 
 // Somme « a + b + c + … + z » : « … » doit remplacer au moins un terme
@@ -99,6 +105,8 @@ for (const c of C) for (const th of c.themes) for (const a of th.automatismes) {
         : q.type === 'intervalle' || q.type === 'inegalite' ? Array.isArray(e[0]) : typeof e[0] === 'number';
       if (!okForme) { pb++; if (pb < 20) console.log('FORME ERREUR', c.id, a.id, JSON.stringify(e[0])); }
     }
+    // nombre de valeurs à choisir : un autre nombre donne une réponse valide, mais fausse
+    if (q.nombre !== undefined) for (const faux of ['+', '5|++', '5|6|+-+'.replace('-', '−')]) if (faux.split('|').length - 1 !== q.nombre) { const x = M.verifier(faux, q); if (!x.valide || x.ok || x.nombreFaux === undefined) { pb++; console.log('NOMBRE FAUX ACCEPTÉ', a.id); } }
     // réponse en étapes : textes des cases, et une case fausse ou un mauvais choix doivent être refusés
     if (q.type === 'etapes') {
       const ts = q.parties.map(p => p.titre + (p.aide || '') + (p.erreurs || []).map(e => e[1]).join('')).join('') + (q.titreChoix || '');

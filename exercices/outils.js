@@ -351,7 +351,48 @@ const OUTILS = (function () {
   function insecable(html, sansEgal) {
     const re = sansEgal ? RE_OPS_SANS_EGAL : RE_OPS;
     // et une espace insécable avant « ? », « ! » et « : », pour qu'ils ne commencent pas une ligne
-    return String(html).split(/(<[^>]*>)/).map(function (p, i) { return i % 2 ? p : p.replace(re, "\u00a0$1\u00a0").replace(/ ([?!:])/g, "\u00a0$1"); }).join("");
+    return String(html).split(/(<[^>]*>)/).map(function (p, i) { return i % 2 ? p : p.replace(re, "\u00a0$1\u00a0").replace(/ ([?!:])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»"); }).join("");
+  }
+
+  /* ---------- Signe d'un produit (ax + b)(cx + d) ----------
+     Un facteur est parfois écrit « d + cx » ; un facteur kx s'écrit devant, sans parenthèses : 2x(x − 3).
+     nom : « f(x) » ou « P(x) ». Renvoie les textes (vals) et la question (d) pour fabriquer(). */
+  function signeProduit(nom) {
+    const saisieFraction = function (n, d) { const g = pgcd(Math.abs(n), Math.abs(d)) || 1; if (d < 0) { n = -n; d = -d; } n /= g; d /= g; return (n < 0 ? "-" : "") + Math.abs(n) + (d === 1 ? "" : "/" + d); };
+    const mot = function (x) { return x > 0 ? "positif" : "négatif"; }, sgn = function (w) { return w > 0 ? "+" : "−"; };
+    const errs = function (r, autre) {
+      const e = [[autre, "Range les deux valeurs dans l'ordre croissant : la plus petite à gauche."]];
+      if (!M.proche(-r, r) && !M.proche(-r, autre)) e.push([-r, "Attention au signe : chaque facteur s'annule en la solution de « facteur = 0 »."]);
+      return e;
+    };
+    let a, b, c, d;
+    do { a = choix([-3, -2, -1, 1, 2, 3]); b = Math.random() < 0.12 ? 0 : nz(-9, 9); c = choix([-3, -2, -1, 1, 2, 3]); d = nz(-9, 9); }
+    while (b * c === a * d || (Math.abs(a) === 1 && Math.abs(c) === 1 && Math.random() < 0.5));
+    const z1 = -b / a, z2 = -d / c, f1 = affine(a, b), f2 = Math.random() < 0.3 ? termes([[d, 0], [c, 1]]) : affine(c, d);
+    const r1 = Math.min(z1, z2), r2 = Math.max(z1, z2), s = Math.sign(a * c), petit = z1 < z2;
+    const zT1 = fracHTML(-b, a), zT2 = fracHTML(-d, c), p1 = petit ? zT1 : zT2, p2 = petit ? zT2 : zT1;
+    const sg = [s, -s, s].map(sgn);
+    // ligne par ligne : chaque facteur, puis le produit sur chaque intervalle
+    const iv = ["]−∞ ; " + p1 + "[", "]" + p1 + " ; " + p2 + "[", "]" + p2 + " ; +∞["];
+    let lignes = f1 + " = 0 donne x = " + zT1 + " ; " + f2 + " = 0 donne x = " + zT2 + ".<br>" +
+      "Chaque facteur a le signe de son coefficient de x après sa valeur d'annulation, le signe contraire avant.<br>";
+    [r1 - 1, (r1 + r2) / 2, r2 + 1].forEach(function (x, k) {
+      const s1 = Math.sign(a * (x - z1)), s2 = Math.sign(c * (x - z2));
+      lignes += "Sur " + iv[k] + " : " + f1 + " est " + mot(s1) + ", " + f2 + " est " + mot(s2) + ", donc " + nom + " est " + mot(s1 * s2) + ".<br>";
+    });
+    const aide = "Les valeurs à placer sont les solutions de " + f1 + " = 0 et de " + f2 + " = 0.";
+    return {
+      vals: { f: (b === 0 ? f1 : "(" + f1 + ")") + "(" + f2 + ")", lignes: lignes, r1: p1, r2: p2, signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] },
+      d: {
+        type: "etapes",
+        parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: errs(r1, r2), aide: aide }, { titre: "", type: "nombre", reponse: r2, erreurs: errs(r2, r1), aide: aide }],
+        tableauTrous: { x: ["−∞", 0, 1, "+∞"], zeros: [false, true, true, false], nom: nom }, signesAttendus: sg, erreurs: [],
+        erreursSignes: [[sg.map(function (w) { return w === "+" ? "−" : "+"; }).join(""), "Les signes sont inversés : sur chaque intervalle, regarde le signe de chacun des deux facteurs, puis applique la règle des signes."]],
+        aideSignes: "Sur chaque intervalle, cherche le signe de chaque facteur, puis celui du produit (règle des signes).",
+        saisieAttendue: (petit ? saisieFraction(-b, a) : saisieFraction(-d, c)) + "|" + (petit ? saisieFraction(-d, c) : saisieFraction(-b, a)) + "|" + sg.join(""),
+        tableauCorrige: { type: "signes", nom: nom, x: ["−∞", p1, p2, "+∞"], signes: sg, zeros: [false, true, true, false] }
+      }
+    };
   }
 
   /* ---------- Encadré « Attention au zéro » ----------
@@ -690,7 +731,7 @@ const OUTILS = (function () {
   return {
     SIGNE: SIGNE, PART_RARES: PART_RARES, SYMB_HTML: SYMB_HTML, SYMB_INVERSE: SYMB_INVERSE, PHRASES_ETAPES: PHRASES_ETAPES,
     insecable: insecable, phraseEtape: phraseEtape, etapes: etapes, coefX: coefX, terme: terme, coefFracX: coefFracX, fracTerme: fracTerme, valeurX: valeurX, premierDegre: premierDegre, finirPremierDegre: finirPremierDegre, svgDroite: svgDroite, dosage: dosage, remplir: remplir,
-    tirerVariante: tirerVariante, fabriquer: fabriquer, trouverAstuce: trouverAstuce,
+    tirerVariante: tirerVariante, fabriquer: fabriquer, signeProduit: signeProduit, trouverAstuce: trouverAstuce,
     ASTUCES_POURCENTAGE: ASTUCES_POURCENTAGE, varsPourcentage: varsPourcentage,
     ASTUCES_TOUT: ASTUCES_TOUT, varsTout: varsTout,
     ASTUCES_DIVISION: ASTUCES_DIVISION, varsDivision: varsDivision,

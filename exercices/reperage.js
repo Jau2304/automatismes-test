@@ -303,14 +303,20 @@ const AUTOS_REPERAGE = (function () {
         variantes: [
           { nom: "Isocèle ou rectangle", cle: "simple", poids: 4 },
           { nom: "Isocèle rectangle ou quelconque", cle: "complet", poids: 2 },
-          { nom: "Triangle trompeur (presque isocèle ou presque rectangle)", cle: "piege", poids: 2 }
+          { nom: "Triangle trompeur (presque isocèle ou presque rectangle)", cle: "piege", poids: 2 },
+          { nom: "Les trois longueurs sont données", cle: "trois", poids: 4,
+            enonces: ["ABC est un triangle tel que {donnees}. Quelle est la nature du triangle ABC ?"],
+            consigne: "Il faut simplifier ou comparer les racines, sans autre calcul de longueur.",
+            reponse: "{conclusion}",
+            corrige: "{simpl}{iso}<br>{pyth}<br>ABC est <strong>{conclusion}</strong>.",
+            erreurs: [{ si: "mauvaise nature", message: "{iso} {pyth}" }] }
         ]
       },
       generer(opts) {
         opts = opts || {};
         const t = tirerVariante(this.modele, opts), v = t.V.cle;
         const CH = ["isocèle", "rectangle", "isocèle rectangle", "quelconque"];
-        const cible = v === "simple" ? choix(["isocèle", "rectangle"]) : v === "complet" ? choix(["isocèle rectangle", "quelconque"]) : choix(["presque isocèle", "presque rectangle"]);
+        const cible = v === "simple" ? choix(["isocèle", "rectangle"]) : v === "complet" ? choix(["isocèle rectangle", "quelconque"]) : v === "trois" ? choix(CH) : choix(["presque isocèle", "presque rectangle"]);
         for (;;) {
           const A = [entier(-4, 4), entier(-4, 4)];
           let u = [entier(-5, 5), entier(-5, 5)], w = [entier(-5, 5), entier(-5, 5)];
@@ -331,6 +337,9 @@ const AUTOS_REPERAGE = (function () {
           if (cible === "presque isocèle") { if (egal || rect || l[0].c < 10 || Math.min(R0(l[1]) - R0(l[0]), R0(l[2]) - R0(l[1])) > 0.3) continue; }
           else if (cible === "presque rectangle") { if (rect || l[0].c < 8 || Math.abs(ecart) > 2) continue; }
           else if (nature !== cible) continue;
+          // trois longueurs données : au moins une racine à simplifier (les deux longueurs égales sont écrites différemment)
+          const simplifiable = function (x) { const k = racine(x.c); return k[0] > 1 && k[1] > 1; };
+          if (v === "trois" && !(egal ? simplifiable(egal[0]) : cotes.some(simplifiable))) continue;
           // la longueur demandée : les deux longueurs données sont différentes (elles ne suffisent pas pour conclure)
           const possibles = cotes.filter(function (x) { const autres = cotes.filter(function (y) { return y !== x; }); return autres[0].c !== autres[1].c; });
           const dem = choix(possibles), donnees = cotes.filter(function (x) { return x !== dem; });
@@ -342,6 +351,15 @@ const AUTOS_REPERAGE = (function () {
             (rect ? ". L'égalité de Pythagore est vérifiée." : ". Les deux résultats sont différents : le triangle n'est pas rectangle.");
           const sommet = rect ? gd.face : egal ? commun(egal[0], egal[1]) : "";
           const premier = melanger(CH.filter(function (c) { return c !== nature; }));
+          if (v === "trois") {
+            const brutes = egal ? [choix(egal)] : [];
+            const ecr = function (x) { return egal && egal.indexOf(x) >= 0 ? (brutes[0] === x ? "√" + x.c : ecrRacine(x.c)) : simplifiable(x) && !egal ? ecrRacine(x.c) : ecrDonnee(x.c); };
+            const D = cotes.map(function (x) { return x.n + "\u00a0=\u00a0" + ecr(x); });
+            return fabriquer(Object.assign({}, t.V, { erreurs: premier.map(function () { return t.V.erreurs[0]; }) }), opts,
+              { donnees: D[0] + ", " + D[1] + " et " + D[2], simpl: cotes.filter(simplifiable).map(function (x) { return x.n + " = √" + x.c + " = " + ecrRacine(x.c); }).join(" ; ") + ".<br>",
+                iso: iso, pyth: pyth, conclusion: nature + (sommet ? " en " + sommet : "") },
+              { type: "choix", choix: CH, reponse: nature, saisieAttendue: nature, erreurs: premier });
+          }
           return fabriquer(Object.assign({}, t.V, { erreurs: premier.map(function () { return t.V.erreurs[0]; }) }), opts,
             { A: pt("A", P), B: pt("B", Q), C: pt("C", S), n: dem.n, donnees: donnees.map(function (x) { return x.n + "\u00a0=\u00a0" + ecrDonnee(x.c); }).join(" et "),
               calcul: dem.calc + ", donc " + dem.n + " = " + ecrLongueur(dem.c) + ".<br>", iso: iso, pyth: pyth, conclusion: nature + (sommet ? " en " + sommet : ""), tout: dem.n + " = " + ecrRacine(dem.c) + " ; " + nature },
@@ -381,12 +399,18 @@ const AUTOS_REPERAGE = (function () {
         erreurs: [{ si: "bonne longueur, mauvaise conclusion", message: "Ta longueur est juste. Compare la plus grande longueur à la somme des deux autres : {comparaison}" }],
         variantes: [
           { nom: "Points alignés", cle: "alignes", poids: 1 },
-          { nom: "Points non alignés", cle: "non", poids: 1 }
+          { nom: "Points non alignés", cle: "non", poids: 1 },
+          { nom: "Les trois longueurs sont données", cle: "trois", poids: 1,
+            enonces: ["A, B et C sont trois points du plan tels que {donnees}. Sont-ils alignés ?"],
+            consigne: "Simplifie les racines pour comparer les longueurs.",
+            reponse: "{rep}",
+            corrige: "{simpl}{comparaison}<br>{conclusion}",
+            erreurs: [{ si: "mauvaise conclusion", message: "Simplifie les racines, puis compare la plus grande longueur à la somme des deux autres : {comparaison}" }] }
         ]
       },
       generer(opts) {
         opts = opts || {};
-        const t = tirerVariante(this.modele, opts), oui = t.V.cle === "alignes";
+        const t = tirerVariante(this.modele, opts), trois = t.V.cle === "trois", oui = trois ? Math.random() < 0.5 : t.V.cle === "alignes";
         for (;;) {
           let P, Q, S;
           if (oui) {
@@ -409,12 +433,20 @@ const AUTOS_REPERAGE = (function () {
           const egal = sommeK * sommeK * m === l[2].c;
           if (egal !== oui) continue;
           if (!oui && (Math.abs(sommeK * Math.sqrt(m) - Math.sqrt(l[2].c)) > 1.2 || l[2].c > 130)) continue;   // non alignés, mais presque
+          if (trois && (m === 1 || !cotes.some(function (x) { return racine(x.c)[0] > 1; }))) continue;   // au moins une racine à simplifier
           const dem = choix(cotes), donnees = cotes.filter(function (x) { return x !== dem; });
           const kr = function (k) { return m === 1 ? String(k) : (k === 1 ? "" : k) + "√" + m; };
           const plusGrand = r2[1] === m ? kr(r2[0]) : ecrRacine(l[2].c);
           const sommeTexte = l[0].n + " + " + l[1].n + " = " + kr(r0[0]) + " + " + kr(r1[0]) + " = " + kr(sommeK) + (m === 1 ? "" : " = √" + sommeK * sommeK * m);
           const comparaison = "La plus grande longueur est " + l[2].n + " = " + (plusGrand === "√" + l[2].c || /^\d+$/.test(plusGrand) ? plusGrand : "√" + l[2].c + " = " + plusGrand) + ", et " + sommeTexte + (egal ? " : c'est la même longueur." : " : ce n'est pas la même longueur.");
           const rep = oui ? "oui" : "non";
+          if (trois) {
+            const D = cotes.map(function (x) { return x.n + "\u00a0=\u00a0√" + x.c; });
+            return fabriquer(t.V, opts, { donnees: D[0] + ", " + D[1] + " et " + D[2], rep: rep, comparaison: comparaison,
+                simpl: cotes.filter(function (x) { const k = racine(x.c); return k[0] > 1 && k[1] > 1; }).map(function (x) { return x.n + " = √" + x.c + " = " + ecrRacine(x.c); }).join(" ; ") + ".<br>",
+                conclusion: egal ? "A, B et C <strong>sont alignés</strong>." : "A, B et C <strong>ne sont pas alignés</strong>." },
+              { type: "choix", choix: ["oui", "non"], reponse: rep, saisieAttendue: rep, erreurs: [oui ? "non" : "oui"] });
+          }
           return fabriquer(t.V, opts, { A: pt("A", P), B: pt("B", Q), C: pt("C", S), n: dem.n, donnees: donnees.map(function (x) { return x.n + "\u00a0=\u00a0" + ecrDonnee(x.c); }).join(" et "),
               calcul: dem.calc + ", donc " + dem.n + " = " + ecrLongueur(dem.c) + ".<br>", comparaison: comparaison, rep: rep,
               conclusion: egal ? "A, B et C <strong>sont alignés</strong>." : "A, B et C <strong>ne sont pas alignés</strong>.", tout: dem.n + " = " + ecrRacine(dem.c) + " ; " + rep },
@@ -429,29 +461,30 @@ const AUTOS_REPERAGE = (function () {
       id: "rep-cercle",
       titre: "Point sur un cercle",
       fiche: `
-        <div class="formule">P appartient au cercle de centre Ω et de rayon r lorsque ΩP = r</div>
-        <p>On calcule la distance entre le centre et le point, puis on la compare au rayon. Pour comparer une racine à un nombre, on peut comparer les carrés : ΩP² et r².</p>
-        <div class="exemple"><strong>Exemple 1</strong> : cercle de centre Ω(1 ; −2) et de rayon 5 ; point P(4 ; 2).<br>
-          ΩP² = (4 − 1)² + (2 − (−2))² = 9 + 16 = 25, donc ΩP = 5.<br>
-          ΩP = 5 est égal au rayon : P appartient au cercle.</div>
+        <div class="formule">P appartient au cercle de centre A et de rayon r lorsque AP = r</div>
+        <p>On calcule la distance entre le centre et le point, puis on la compare au rayon. Pour comparer une racine à un nombre, on peut comparer les carrés : AP² et r².</p>
+        <div class="exemple"><strong>Exemple 1</strong> : cercle de centre A(1 ; −2) et de rayon 5 ; point P(4 ; 2).<br>
+          AP² = (4 − 1)² + (2 − (−2))² = 9 + 16 = 25, donc AP = 5.<br>
+          AP = 5 est égal au rayon : P appartient au cercle.</div>
         <div class="exemple"><strong>Exemple 2</strong> : même cercle ; point S(−2 ; 3).<br>
-          ΩS² = (−2 − 1)² + (3 − (−2))² = 9 + 25 = 34, donc ΩS = √34.<br>
+          AS² = (−2 − 1)² + (3 − (−2))² = 9 + 25 = 34, donc AS = √34.<br>
           √34 ≠ 5 (car 5 = √25) : S n'appartient pas au cercle.</div>`,
       modele: {
         valeurs: {
-          cercle: { role: "le cercle", liste: ["centre à coordonnées entières de −4 à 4", "variante 1 : rayon entier (2 à 5, 10)", "variante 2 : rayon √m (m = 5, 10, 13, 17, 20, 25…)"] },
-          point: { role: "le point P", liste: ["sur le cercle une fois sur deux", "sinon, ΩP² diffère de r² de 1 à 3 : un dessin ne permet pas de trancher"] }
+          cercle: { role: "le cercle", liste: ["centre à coordonnées entières de −4 à 4", "variante 1 : rayon entier (2 à 5, 10)", "variante 2 : rayon √m (√5, √10, √13…)", "variante 3 : rayon k√m (2√5, 3√2, 2√10…)"] },
+          point: { role: "le point P", liste: ["sur le cercle une fois sur deux", "sinon, AP² diffère de r² de 1 à 3 : un dessin ne permet pas de trancher"] }
         },
-        calculs: ["ΩP, puis comparaison avec le rayon"],
-        trous: { O: "le centre", r: "le rayon", P: "le point", calcul: "le calcul de ΩP", conclusion: "la conclusion", rep: "« oui » ou « non »", tout: "les réponses attendues" },
-        enonces: ["On considère le cercle 𝒞 de centre {O} et de rayon {r}, dans un repère orthonormé. Calculer ΩP, puis dire si le point {P} appartient à 𝒞."],
+        calculs: ["AP, puis comparaison avec le rayon"],
+        trous: { O: "le centre", r: "le rayon", P: "le point", calcul: "le calcul de AP", conclusion: "la conclusion", rep: "« oui » ou « non »", tout: "les réponses attendues" },
+        enonces: ["On considère le cercle 𝒞 de centre {O} et de rayon {r}, dans un repère orthonormé. Calculer AP, puis dire si le point {P} appartient à 𝒞."],
         consigne: "Valeur exacte, avec la touche √ si besoin.",
         reponse: "{tout}",
         corrige: "{calcul}{conclusion}",
-        erreurs: [{ si: "bonne distance, mauvaise conclusion", message: "Ta distance est juste. P appartient au cercle quand ΩP est égal au rayon {r}, et seulement dans ce cas." }],
+        erreurs: [{ si: "bonne distance, mauvaise conclusion", message: "Ta distance est juste. P appartient au cercle quand AP est égal au rayon {r}, et seulement dans ce cas." }],
         variantes: [
-          { nom: "Rayon entier", cle: "entier", poids: 3 },
-          { nom: "Rayon √m", cle: "racine", poids: 2 }
+          { nom: "Rayon entier", cle: "entier", poids: 2 },
+          { nom: "Rayon √m", cle: "racine", poids: 2 },
+          { nom: "Rayon k√m (racine simplifiée)", cle: "simplifiee", poids: 2 }
         ]
       },
       generer(opts) {
@@ -459,7 +492,7 @@ const AUTOS_REPERAGE = (function () {
         const t = tirerVariante(this.modele, opts), oui = Math.random() < 0.5;
         for (;;) {
           const O = [entier(-4, 4), entier(-4, 4)];
-          const r2 = t.V.cle === "entier" ? choix([4, 9, 16, 25, 25, 25, 100]) : choix([5, 8, 10, 13, 17, 18, 20, 26, 29, 34]);
+          const r2 = t.V.cle === "entier" ? choix([4, 9, 16, 25, 25, 25, 100]) : t.V.cle === "racine" ? choix([5, 10, 13, 17, 26, 29, 34]) : choix([8, 18, 20, 32, 40, 45, 50, 52]);
           const cible = oui ? r2 : r2 + choix([-3, -2, -1, 1, 2, 3]);
           const vs = [];
           for (let a = -10; a <= 10; a++) for (let b = -10; b <= 10; b++) if (a * a + b * b === cible) vs.push([a, b]);
@@ -467,11 +500,11 @@ const AUTOS_REPERAGE = (function () {
           const w = choix(vs), P = [O[0] + w[0], O[1] + w[1]];
           if (P.some(function (x) { return x < -9 || x > 9; })) continue;
           if (!oui && (w[0] === 0 || w[1] === 0) && Math.random() < 0.7) continue;   // éviter trop de cas lisibles sur un axe
-          const rT = ecrDonnee(r2), dT = ecrRacine(cible), rep = oui ? "oui" : "non";
-          const conclusion = oui ? "ΩP = " + dT + " est égal au rayon" + (rT !== dT ? " (" + rT + " = " + dT + ")" : "") + " : P <strong>appartient</strong> au cercle 𝒞."
-            : "ΩP = " + dT + " et le rayon vaut " + rT + " : ΩP² = " + cible + " et r² = " + r2 + " sont différents, donc P <strong>n'appartient pas</strong> au cercle 𝒞.";
-          return fabriquer(t.V, opts, { O: pt("Ω", O), r: rT, P: pt("P", P), calcul: detailD2("Ω", O, "P", P) + ", donc ΩP = " + ecrLongueur(cible) + ".<br>", conclusion: conclusion, rep: rep, tout: "ΩP = " + dT + " ; " + rep },
-            { type: "etapes", touches: ["√"], parties: [longueur("ΩP", cible)], titreChoix: "P appartient-il au cercle 𝒞 ?", choix: ["oui", "non"], reponse: rep,
+          const rT = ecrRacine(r2), dT = ecrRacine(cible), rep = oui ? "oui" : "non";
+          const conclusion = oui ? "AP = " + dT + " est égal au rayon" + (rT !== dT ? " (" + rT + " = " + dT + ")" : "") + " : P <strong>appartient</strong> au cercle 𝒞."
+            : "AP = " + dT + " et le rayon vaut " + rT + " : AP² = " + cible + " et r² = " + r2 + " sont différents, donc P <strong>n'appartient pas</strong> au cercle 𝒞.";
+          return fabriquer(t.V, opts, { O: pt("A", O), r: rT, P: pt("P", P), calcul: detailD2("A", O, "P", P) + ", donc AP = " + ecrLongueur(cible) + ".<br>", conclusion: conclusion, rep: rep, tout: "AP = " + dT + " ; " + rep },
+            { type: "etapes", touches: ["√"], parties: [longueur("AP", cible)], titreChoix: "P appartient-il au cercle 𝒞 ?", choix: ["oui", "non"], reponse: rep,
               erreurs: [oui ? "non" : "oui"], saisieAttendue: dT + "|" + rep });
         }
       }

@@ -25,7 +25,7 @@ const AUTOS_FONCTIONS = (function () {
     /* ---------- 0. Image, antécédent, courbe : le vocabulaire ---------- */
     {
       id: "fct-vocabulaire",
-      titre: "Image, antécédent : traduire",
+      titre: "Images et antécédents",
       fiche: `
         <p>Une même information sur une fonction f peut s'écrire de plusieurs façons. Si f(3) = −1 :</p>
         <p class="exemple">· −1 est l'<strong>image</strong> de 3 par f (ou : 3 a pour image −1) ;<br>
@@ -213,7 +213,7 @@ const AUTOS_FONCTIONS = (function () {
     /* ---------- 2 bis. Un point est-il sur la courbe ? ---------- */
     {
       id: "fct-point-courbe",
-      titre: "Un point est-il sur la courbe ?",
+      titre: "Point sur une courbe",
       fiche: `
         <div class="formule">Le point A(a ; b) appartient à la courbe de f lorsque f(a) = b</div>
         <p>On calcule l'image de l'abscisse du point avec la formule, puis on compare le résultat à l'ordonnée du point.</p>

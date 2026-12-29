@@ -19,7 +19,7 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
     /* ---------- 1. Identifier a et b ---------- */
     {
       id: "aff-coefficients",
-      titre: "Identifier a et b",
+      titre: "Identifier les coefficients",
       fiche: `
         <p>Une fonction affine s'écrit f(x) = ax + b :</p>
         <p class="exemple">a est le <strong>coefficient directeur</strong> (le nombre devant x) ;<br>

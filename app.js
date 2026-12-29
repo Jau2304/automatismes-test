@@ -550,7 +550,7 @@ function ecranTheme() {
         '<button class="petit" data-action="serie-auto" data-auto="' + a.id + '">S\'entraîner</button>' +
         '<button class="petit secondaire" data-action="fiche" data-auto="' + a.id + '">Fiche</button>' +
       '</div>' +
-      (aleatoire ? '<div class="inclure"><span>Inclure dans les séries aléatoires si le thème est inclus</span>' +
+      (aleatoire ? '<div class="inclure"><span>Inclure cet automatisme dans les séries aléatoires (si le thème est lui-même inclus)</span>' +
         interrupteur("basculer-auto", a.id, !autoExclu(a), false, "Inclure « " + a.titre + " » dans les séries aléatoires") + '</div>' : "") +
       '</div>';
   }
@@ -698,10 +698,11 @@ function ecranSerie() {
   const saisie = q.type === "code"
     ? '<pre class="code">' + q.code.replace(/§(\d)§/g, function (m0, i) { return champSaisie(Number(i), "", "trou"); }) + '</pre>' +
       '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
-    : q.type === "nature"
-    ? '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
+    : q.type === "nature" || q.type === "choix"
+    ? choixSousEnonce(q) + '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
     : (q.type === "etapes"
-    ? (q.tableauTrous ? tableauTrous(q, champSaisie)
+    ? (q.nombre !== undefined ? '<p class="titre-choix">' + italiqueX(q.titreNombre) + '</p>' + boutonsChoix(q, ["0", "1", "2"], q.nbChoisi === null ? null : String(q.nbChoisi), String(q.nombre), "court nombre") : "") +
+      (q.tableauTrous ? tableauTrous(q, champSaisie)
        : q.parties.length ? '<div class="saisies-etapes n' + q.parties.length + '">' + q.parties.map(function (pa, i) { return champSaisie(i, pa.titre, "champ"); }).join("") + '</div>' : "") +
       (q.titreChoix ? '<p class="titre-choix">' + q.titreChoix + '</p>' : "") +
       (q.choix && q.choix.length ? '<div class="choix-reponse choix-etapes' + (q.multi ? " multi" : "") + (q.choix.some(function (c) { return c.length > 19; }) ? " long" : "") + '">' + q.choix.map(function (c) {
@@ -720,7 +721,7 @@ function ecranSerie() {
           '<span class="saisie-texte">' + champHTML(q, i) + '</span></span></button>';
       }).join("") + '</div>'
     : '<div id="saisie" class="saisie' + etatSaisie + (q.saisie ? "" : " vide") + '">' +
-      '<span id="saisie-texte" class="saisie-texte">' + (q.type === "choix" ? joliReponse(q, q.saisie) : champHTML(q)) + '</span></div>') +
+      '<span id="saisie-texte" class="saisie-texte">' + champHTML(q) + '</span></div>') +
     '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>';
 
   let bas;
@@ -799,7 +800,7 @@ function majMessage(q) {
   if (!etat.message && !q.corrigee && q.type !== "choix" && q.type !== "code") {
     const c = lireChamp(q, q.actif), b = SAISIE.boiteCourante(c.s, c.p);
     if (b) aide = { "numérateur": "Touche la case du bas pour écrire le dénominateur.", "dénominateur": "Touche à droite de la fraction pour en sortir.",
-                    "exposant": "Touche à droite de l'exposant pour en sortir.", "indice": "Touche à droite de l'indice pour en sortir." }[b];
+                    "exposant": "Touche à droite de l'exposant pour en sortir.", "indice": "Touche à droite de l'indice pour en sortir.", "racine": "Touche à droite de la racine pour en sortir." }[b];
   }
   el.textContent = etat.message || aide;
   el.classList.toggle("aide", !etat.message && !!aide);
@@ -808,10 +809,12 @@ function majMessage(q) {
 // Dessins des touches à boîtes
 const ICONE = {
   frac: '<span class="ic-frac"><i></i><i></i></span>',
-  "^": '<span class="ic-exp"><i></i><i class="mini"></i></span>',
+  "^": '<span class="ic-exp"><span class="vx">x</span><i class="mini"></i></span>',
+  "²": '<span class="ic-exp"><span class="vx">x</span><sup>2</sup></span>',
+  "√": '<span class="ic-rac"><i class="rac"><b>√</b><u><i class="mini"></i></u></i></span>',
   "_": '<span class="ic-ind">u<i class="mini"></i></span>'
 };
-const NOM_TOUCHE = { "/": "Divisé par", frac: "Fraction", "^": "Exposant", "_": "Terme u avec un indice", del: "Effacer" };
+const NOM_TOUCHE = { "/": "Divisé par", frac: "Fraction", "^": "Exposant", "²": "Au carré", "√": "Racine carrée", "_": "Terme u avec un indice", del: "Effacer" };
 function boutonTouche(k, texte, classe) {
   return '<button class="' + (classe || "") + '" data-key="' + echapper(k) + '"' + (NOM_TOUCHE[k] ? ' aria-label="' + NOM_TOUCHE[k] + '"' : "") + '>' + (ICONE[k] || texte || k) + '</button>';
 }
@@ -824,18 +827,23 @@ function composerEtapes(q) {
 }
 // Tableau de signes à trous : les valeurs de x à taper, les signes à choisir
 function tableauTrous(q, champ) {
-  const t = q.tableauTrous, n = t.x.length;
+  // nombre de valeurs choisi par l'élève : le tableau en dépend
+  if (q.nombre !== undefined && q.nbChoisi === null) return "";
+  const k = q.nbChoisi;
+  const t = q.nombre === undefined ? q.tableauTrous
+    : { nom: q.tableauTrous.nom, x: ["−∞"].concat([0, 1].slice(0, k), ["+∞"]), zeros: [false].concat([true, true].slice(0, k), [false]) };
+  const n = t.x.length;
   const cols = t.x.map(function () { return "minmax(0, 1.25fr)"; }).join(" minmax(0, 1fr) ");
   let h = '<div class="tableau tableau-trous" style="grid-template-columns: 2.9em ' + cols + '">';
-  h += '<div class="tb-tete">x</div>';
+  h += '<div class="tb-tete"><span class="vx">x</span></div>';
   t.x.forEach(function (c, i) {
     h += '<div class="tb-x">' + (typeof c === "number" ? champ(c, "", "trou-tb") : c) + '</div>';
     if (i < n - 1) h += '<div class="tb-x"></div>';
   });
-  h += '<div class="tb-tete">' + (t.nom || "f(<i>x</i>)") + '</div>';
+  h += '<div class="tb-tete">' + italiqueX(t.nom || "f(x)") + '</div>';
   t.x.forEach(function (c, i) {
     const z = t.zeros[i];
-    h += '<div class="tb-val' + (z ? " tb-zero" : "") + '">' + (z ? "0" : "") + '</div>';
+    h += '<div class="tb-val' + (z ? " tb-zero" : "") + '">' + (z ? "<span>0</span>" : "") + '</div>';
     if (i < n - 1) {
       const s = q.signesEleve[i], juste = q.corrigee ? (q.detailSignes && q.detailSignes[i] ? " juste" : " faux") : "";
       h += '<div class="tb-signe"><button type="button" class="signe-trou' + (s ? "" : " vide") + juste + '" data-signe="' + i + '">' + (s || "?") + '</button></div>';
@@ -844,31 +852,35 @@ function tableauTrous(q, champ) {
   return h + '</div>';
 }
 
-function clavier(q) {
-  // Réponse en étapes sans case à remplir : seulement les boutons de choix
-  if (q.type === "etapes" && !q.parties.length) return '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
-  // Réponse à choisir parmi quelques mots (croissante / décroissante…)
+// Choix proposés sous l'énoncé (QCM, nature d'une suite, nombre de valeurs), colorés une fois corrigés
+function boutonsChoix(q, liste, choisi, bon, classe) {
+  return '<div class="choix-reponse ' + (classe || "") + '">' + liste.map(function (c) {
+    const juste = !q.corrigee ? "" : c === choisi ? (c === bon ? " juste" : " faux") : "";
+    return '<button class="choix' + (choisi === c ? " choisi" : "") + juste + '" data-choix="' + echapper(c) + '">' + italiqueX(echapper(c)) + '</button>';
+  }).join("") + '</div>';
+}
+function choixSousEnonce(q) {
   if (q.type === "choix") {
     const court = q.choix.every(function (c) { return c.length <= 4; });
-    // au moins quatre réponses courtes : sur deux colonnes, pour garder « Valider » à l'écran
+    // au moins quatre réponses courtes : sur deux colonnes
     const grille = !court && q.choix.length >= 4 && q.choix.every(function (c) { return c.length <= 19; });
-    return '<div class="choix-reponse' + (court ? " court" : grille ? " grille" : "") + '">' + q.choix.map(function (c) {
-      return '<button class="choix' + (q.saisie === c ? " choisi" : "") + '" data-choix="' + echapper(c) + '">' + italiqueX(echapper(c)) + '</button>';
-    }).join("") + '</div><div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
+    return boutonsChoix(q, q.choix, q.saisie, q.reponse, court ? "court" : grille ? "grille" : "");
   }
-  // Nature d'une suite : trois boutons, puis la raison si la suite est arithmétique ou géométrique
-  let avant = "";
-  if (q.type === "nature") {
-    avant = '<div class="choix-reponse">' + q.choix.map(function (c) {
-      return '<button class="choix' + (q.nat === c ? " choisi" : "") + '" data-choix="' + echapper(c) + '">' + echapper(c) + '</button>';
-    }).join("") + '</div>';
-    if (q.nat && q.nat !== q.choix[2]) {
-      const juste = q.corrigee ? (q.resultats && q.resultats[0] ? " juste" : " faux") : "";
-      avant += '<div class="raison-ligne"><span class="champ-titre">Raison&nbsp;:</span>' +
-        '<span id="saisie-0" class="saisie' + juste + (q.saisies[0] ? "" : " vide") + '"><span class="saisie-texte">' + champHTML(q, 0) + '</span></span></div>';
-    } else {
-      return avant + '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
-    }
+  // nature d'une suite : trois boutons, puis la raison si la suite est arithmétique ou géométrique
+  let h = boutonsChoix(q, q.choix, q.nat, q.reponse.nature, "");
+  if (q.nat && q.nat !== q.choix[2]) {
+    const juste = q.corrigee ? (q.resultats && q.resultats[0] ? " juste" : " faux") : "";
+    h += '<div class="raison-ligne"><span class="champ-titre">Raison&nbsp;:</span>' +
+      '<span id="saisie-0" class="saisie' + juste + (q.saisies[0] ? "" : " vide") + '"><span class="saisie-texte">' + champHTML(q, 0) + '</span></span></div>';
+  }
+  return h;
+}
+
+function clavier(q) {
+  // Réponse en étapes sans case à remplir : seulement les boutons de choix
+  if (q.type === "etapes" && !q.parties.length && q.nombre === undefined) return '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
+  if (q.type === "choix" || (q.nombre !== undefined && !q.nbChoisi) || (q.type === "nature" && (!q.nat || q.nat === q.choix[2]))) {
+    return '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
   }
   if (q.type === "code") {
     // clavier du programme : chiffres, variables, opérations, comparaisons
@@ -886,10 +898,10 @@ function clavier(q) {
     return h;
   }
   const touches = [
-    ["7"], ["8"], ["9"], ["/", "/", "op"], ["(", "(", "op"], [")", ")", "op"], ["del", "⌫", "k-del"],
-    ["4"], ["5"], ["6"], ["*", "×", "op"], ["^", "", "op"], ["²", "²", "op k-carre"],
-    ["1"], ["2"], ["3"], ["-", "−", "op"], ["+", "+", "op"], ["x", LIBELLE_TOUCHE.x, "op k-x"], ["%", "%", "op"],
-    ["0"], [",", ","], ["frac", "", "op"]
+    ["7"], ["8"], ["9"], ["+", "+", "op"], ["-", "−", "op"], ["*", "×", "op"], ["/", "/", "op"],
+    ["4"], ["5"], ["6"], ["²", "", "op"], ["^", "", "op"], ["frac", "", "op"], ["√", "", "op"],
+    ["1"], ["2"], ["3"], ["%", "%", "op"], ["(", "(", "op"], [")", ")", "op"], ["del", "⌫", "op k-del"],
+    ["0"], [",", ","], ["x", LIBELLE_TOUCHE.x, "k-x"]
   ];
   // Touches propres à la question : « ; » pour plusieurs solutions, autres lettres
   // (égalité complète : la lettre de gauche, les autres lettres, puis « = »)
@@ -902,9 +914,9 @@ function clavier(q) {
     : q.type === "inegalite" ? ["<", "≤", ">", "≥", " ou "]
     : q.egalite ? [q.egalite].concat((q.lettres || []).filter(function (l) { return l !== "x" && l !== q.egalite; }), ["="], q.touches || [])
     : (q.lettres || []).filter(function (l) { return l !== "x"; }).concat(q.touches || []))
-    .filter(function (k) { return k !== "^" && k !== "/"; })          // déjà sur le clavier principal
+    .filter(function (k) { return k !== "^" && k !== "/" && k !== "√"; })          // déjà sur le clavier principal
     .concat(suite ? ["_"] : []);
-  let html = avant;
+  let html = "";
   if (extras.length) {
     html += '<div class="clavier-extra">' + extras.map(function (k) {
       return boutonTouche(k, LIBELLE_TOUCHE[k] || echapper(k), "op");
@@ -929,8 +941,8 @@ function majSaisie() {
     return;
   }
   const el = $("saisie");
-  if (!el) return;
-  $("saisie-texte").innerHTML = q.type === "choix" ? joliReponse(q, q.saisie) : champHTML(q);
+  if (!el) { majMessage(q); return; }
+  $("saisie-texte").innerHTML = champHTML(q);
   el.classList.toggle("vide", !q.saisie);
   majMessage(q); montrerCurseur();
 }
@@ -968,6 +980,7 @@ function detecterErreur(q, r) {
     return pa.aide ? debut + pa.aide : null;
   }
   if (q.type === "etapes") {
+    if (r.nombreFaux !== undefined) return q.aideNombre || null;
     // d'abord la première case fausse, sinon le choix
     const i = r.parties.findIndex(function (x) { return !x.ok; });
     if (i >= 0) {
@@ -1048,7 +1061,7 @@ function detecterErreur(q, r) {
 function valider() {
   const s = etat.serie, q = s.questions[s.index];
   if (q.corrigee) return;
-  const r = M.verifier(q.saisie, q);
+  const r = q.nombre !== undefined && q.nbChoisi === null ? { valide: false, message: "Choisis d'abord le nombre de valeurs." } : M.verifier(q.saisie, q);
   if (!r.valide) {
     etat.message = r.message;
     majSaisie();
@@ -1061,6 +1074,7 @@ function valider() {
   if (q.type === "etapes" && q.tableauTrous) q.detailSignes = r.detailSignes;
   if (q.type === "nature") q.resultats = [r.raisonOk];
   q.messageErreur = r.ok ? null : detecterErreur(q, r);
+  if (q.messageErreur && q.messageErreur.indexOf('class="vx"') < 0) q.messageErreur = italiqueX(q.messageErreur);
 
   if (s.type === "bac") {
     // Pas de correction pendant la série aléatoire : question suivante sans réponse
@@ -1391,6 +1405,15 @@ document.addEventListener("click", function (e) {
     const q = etat.serie.questions[etat.serie.index];
     if (!q.corrigee) {
       if (q.type === "nature") { q.nat = choix.dataset.choix; q.actif = 0; q.saisie = q.nat + "|" + q.saisies[0]; }
+      else if (q.nombre !== undefined) {
+        const k = Number(choix.dataset.choix);
+        if (k !== q.nbChoisi) {
+          q.nbChoisi = k; q.actif = 0; q.curseurs = [];
+          q.saisies = [0, 1].slice(0, k).map(function () { return ""; });
+          q.signesEleve = [0, 1, 2].slice(0, k + 1).map(function () { return ""; });
+          q.saisie = composerEtapes(q);
+        }
+      }
       else if (q.type === "etapes") {
         const c = choix.dataset.choix;
         if (q.multi) {

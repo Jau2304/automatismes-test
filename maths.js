@@ -296,6 +296,12 @@ const M = (function () {
       if (/\/[^+-]*√/.test(s) || /\/\([^)]*√/.test(s)) return "C'est égal, mais il reste une racine au dénominateur.";
       return null;
     }
+    if (forme === "canonique") {
+      const msg = "C'est égal, mais ce n'est pas la forme canonique a(x − α)² + β.";
+      const m = /\(([^()]*)\)(?:²|\^\(?2\)?)/.exec(s);
+      if (!m || !/^(x[+-]\d+(\.\d+)?|-?\d+(\.\d+)?\+x)$/.test(m[1])) return msg;
+      return /[x()\/]/.test(s.replace(m[0], "")) ? msg : null;
+    }
     if (forme === "scientifique") {
       const m = /^-?(\d+(?:\.\d+)?)(?:\*10\^\(?-?\d+\)?)?$/.exec(s) || (/^-?10\^\(?-?\d+\)?$/.test(s) ? [s, "1"] : null);
       if (!m) return "C'est égal, mais ce n'est pas l'écriture scientifique a × 10^n.";
@@ -555,6 +561,13 @@ const M = (function () {
     if (q.type === "etapes") {
       // plusieurs cases (calculs intermédiaires), puis un choix : « case 1|case 2|…|choix »
       const morceaux = String(saisie || "").split("|");
+      // tableau dont l'élève a choisi le nombre de valeurs : si ce nombre est faux, la réponse est fausse
+      if (q.nombre !== undefined && morceaux.length - 1 !== q.parties.length) {
+        const nb = morceaux.length - 1, sg = Array.from(morceaux[nb]);
+        if (morceaux.slice(0, nb).some(function (x) { return !x.trim(); })) return { valide: false, message: nb > 1 ? "Remplis toutes les cases." : "Remplis la case." };
+        if (sg.length !== nb + 1 || sg.some(function (c) { return c !== "+" && c !== "−"; })) return { valide: false, message: "Complète tous les signes du tableau (touche une case pour choisir + ou −)." };
+        return { valide: true, ok: false, nombreFaux: nb, parties: morceaux.slice(0, nb).map(function () { return { ok: false }; }), signesOk: false, signes: morceaux[nb], detailSignes: sg.map(function () { return false; }) };
+      }
       if (q.parties.some(function (_, i) { return !(morceaux[i] || "").trim(); })) {
         return { valide: false, message: q.parties.length > 1 ? "Remplis toutes les cases." : "Remplis la case." };
       }

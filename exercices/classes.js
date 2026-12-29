@@ -145,13 +145,11 @@ const CLASSES = [
         pris(AUTOS_CALCUL_LITTERAL, ["lit-reduire", "lit-developper", "lit-factoriser", "lit-equations", "lit-produit-nul"])
           .concat(pris(AUTOS_ALGEBRE, ["eq-carre", "eq-quotient-nul", "lit-inequations", "eq-quotients", "eq-identite-remarquable"]),
                   pris(AUTOS_CALCUL_LITTERAL, ["lit-exprimer"]), pris(AUTOS_ALGEBRE, ["lit-formule"])) },
-      { id: "signes", titre: "Signe d'une expression", visible: true, serieBac: true, automatismes:
-        pris(AUTOS_FONCTIONS_AFFINES, ["aff-signe"]).concat(pris(AUTOS_ALGEBRE, ["sgn-factorise"])) },
       { id: "proportions", titre: "Proportions et pourcentages", visible: true, serieBac: true, automatismes: tous(AUTOS_PROPORTIONS) },
       { id: "evolutions", titre: "Taux d'évolution", visible: true, serieBac: true, automatismes: tous(AUTOS_EVOLUTIONS) },
       { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS) },
       { id: "fonctions-affines", titre: "Fonctions affines et droites", visible: true, serieBac: true, automatismes:
-        tous(AUTOS_FONCTIONS_AFFINES, { "aff-signe": false, "aff-variations": false }) },
+        tous(AUTOS_FONCTIONS_AFFINES, { "aff-signe": false, "aff-variations": false }).concat(pris(AUTOS_FONCTIONS_AFFINES, ["aff-signe"])) },
       { id: "second-degre", titre: "Second degré", visible: true, serieBac: true, automatismes: tous(AUTOS_SECOND_DEGRE) },
       { id: "suites", titre: "Suites : généralités", visible: true, serieBac: true, automatismes: tous(AUTOS_SUITES, {
         "suite-explicite": { variantes: { affine: { poids: 9 }, carre: { poids: 6 }, complet: { poids: 2 }, puissance: { poids: 2 }, quotient: { poids: 2 }, "puissance-affine": { poids: 2 } } },

@@ -95,10 +95,11 @@ Leur progression est conservée.
 - Changer l'identifiant (`id`) d'une classe, d'un thème ou d'un automatisme existant
   (sauf en le déclarant dans `RENOMMAGES`, voir plus bas), ou le nom de code (`cle`) d'une variante.
 
-## Saisie (v0.12.6)
+## Saisie (depuis la v0.12.6)
 
 - **Touche fraction** : deux cases vides, numérateur puis dénominateur. **Touche /** : division écrite en ligne (3/4 est accepté comme fraction).
-- **Touche exposant** : une boîte en hauteur ; **touche u indice** (suites) : une boîte en bas.
+- **Touche exposant** (x avec une petite case) : une boîte en hauteur, sur ce qui précède le curseur. Elle ne fait rien après un opérateur, comme la touche x² ;
+- **Touche racine** : une boîte sous la racine ; la barre s'étend sur tout ce qu'elle contient ; **touche u indice** (suites) : une boîte en bas.
 - **Toucher la réponse** place le curseur. Toucher juste à droite d'un exposant ou d'une fraction en fait sortir.
 - Sur ordinateur, les flèches du clavier déplacent le curseur.
 - **⌫** efface avant le curseur ; une boîte ne disparaît que lorsqu'elle est vide.

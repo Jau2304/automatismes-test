@@ -21,21 +21,58 @@ function sansBalises(html) {
     })
     // exposant composé entre parenthèses : 0,5^(n−2), pas 0,5^n−2
     .replace(/<sup>(.*?)<\/sup>/g, function (m, c) { return /.[+−-]/.test(c) && !/^\(.*\)$/.test(c) ? "^(" + c + ")" : "^" + c; })
+    .replace(/\s*<li>/g, " · ").replace(/<\/ul>/g, " ")
     .replace(/<[^>]+>/g, "")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&");
 }
 
 
-// La variable x en italique (police différente du signe ×).
+// Racine carrée dont la barre couvre tout le contenu. compose : contenu à plusieurs signes ;
+// les parenthèses, invisibles, restent dans le texte des signalements : √(x+1)
+function racineHTML(contenu, compose) {
+  return '<i class="rac"><b>√</b><u>' + (compose ? '<small class="par">(</small>' + contenu + '<small class="par">)</small>' : contenu) + '</u></i>';
+}
+// « √20 », « √x », « √(x + 1) » dans un texte
+function radicaux(html) {
+  let r = "", i = 0;
+  while (i < html.length) {
+    const k = html.indexOf("√", i);
+    if (k < 0) return r + html.slice(i);
+    r += html.slice(i, k);
+    const reste = html.slice(k + 1), m = /^(\d+(,\d+)?|[A-Za-zΔ](?![A-Za-zÀ-ÿ]))/.exec(reste);
+    if (m) { r += racineHTML(m[1], false); i = k + 1 + m[1].length; continue; }
+    if (reste[0] === "(") {
+      let prof = 0, j = 0, balise = false;
+      for (; j < reste.length; j++) {
+        const c = reste[j];
+        if (c === "<") balise = true; else if (c === ">") balise = false;
+        else if (!balise && c === "(") prof++;
+        else if (!balise && c === ")" && --prof === 0) break;
+      }
+      if (j < reste.length) { r += racineHTML(radicaux(reste.slice(1, j)), true); i = k + 1 + j + 1; continue; }
+    }
+    r += "√"; i = k + 1;
+  }
+  return r;
+}
+
+// Mise en forme du texte : racines, guillemets jamais seuls en bout de ligne, et variables x et y
+// dans une police mathématique (différente du signe ×).
 // On ne touche qu'au texte, jamais à l'intérieur des balises.
 function italiqueX(html) {
   if (!html) return html;
-  return String(html).split(/(<[^>]+>)/).map(function (morceau) {
+  return radicaux(String(html)).split(/(<[^>]+>)/).map(function (morceau) {
     if (morceau.charAt(0) === "<") return morceau;
     return morceau
       .replace(/(^|[^A-Za-zÀ-ÿ&#])x(?![A-Za-zÀ-ÿ])/g, '$1<span class="vx">x</span>')
       // « ax », « kx »… : une lettre de coefficient collée à x
-      .replace(/(^|[^A-Za-zÀ-ÿ&#])([abckmpq])x(?![A-Za-zÀ-ÿ])/g, '$1$2<span class="vx">x</span>');
+      .replace(/(^|[^A-Za-zÀ-ÿ&#])([abckmpq])x(?![A-Za-zÀ-ÿ])/g, '$1$2<span class="vx">x</span>')
+      // y, sauf le mot (« il y a », « on y trouve », « n'y »)
+      .replace(/(^|[^A-Za-zÀ-ÿ&#])y(?![A-Za-zÀ-ÿ])/g, function (m, avant, pos, tout) {
+        const g = tout.slice(0, pos) + avant, d = tout.slice(pos + m.length);
+        return /(\b(il|on|elle|ils|vous|tu|qui)[\s\u00a0]|['’])$/i.test(g) || /^[\s\u00a0-](a|en|avait|aura|arrive|compris)\b/.test(d) ? m : avant + '<span class="vx">y</span>';
+      })
+      .replace(/«[ \u00a0\u202f]/g, "«\u00a0").replace(/[ \u00a0\u202f]»/g, "\u00a0»");
   }).join("");
 }
 
@@ -47,6 +84,8 @@ function preparerQuestion(q, theme, auto) {
   // Réponse en deux cases (par ex. valeurs interdites, puis solutions)
   if (q.type === "etapes" && q.tableauTrous) q.signesEleve = q.signesAttendus.map(function () { return ""; });
   if (q.type === "deux" || q.type === "code" || q.type === "etapes") { q.choisi = ""; q.saisies = q.parties.map(function () { return ""; }); q.actif = 0; }
+  // tableau dont l'élève choisit d'abord le nombre de valeurs (0, 1 ou 2) : q.nombre = le bon nombre
+  if (q.nombre !== undefined) { q.nbChoisi = null; q.saisies = []; q.signesEleve = []; }
   if (q.type === "nature") { q.saisies = [""]; q.actif = 0; q.nat = null; }
   q.reponseEleve = null;
   q.ok = false;
@@ -69,7 +108,7 @@ function preparerQuestion(q, theme, auto) {
 }
 
 // Touches spéciales : U = uₙ₊₁, u = uₙ (suites)
-const LIBELLE_TOUCHE = { U: "u<sub>n+1</sub>", u: "u<sub>n</sub>", x: '<span class="vx">x</span>' };
+const LIBELLE_TOUCHE = { U: "u<sub>n+1</sub>", u: "u<sub>n</sub>", x: '<span class="vx">x</span>', y: '<span class="vx">y</span>' };
 
 function joli(saisie) { return SAISIE.html(saisie); }
 
@@ -88,6 +127,10 @@ function joliReponse(q, saisie) {
   if (q.type === "choix") return italiqueX(echapper(saisie));
   if (q.type !== "deux" && q.type !== "etapes") return joli(saisie);
   const m = String(saisie).split("|");
+  if (q.nombre !== undefined) {
+    const v = m.slice(0, -1);
+    return (v.length ? v.length + " valeur" + (v.length > 1 ? "s" : "") + "&nbsp;: " + v.map(joli).join(" et ") : "aucune valeur") + " · signes&nbsp;: " + echapper(Array.from(m[m.length - 1]).join(" "));
+  }
   if (q.type === "etapes") {
     const fin = m.slice(q.parties.length).join("|");
     const finTexte = q.tableauTrous ? "signes&nbsp;: " + echapper(Array.from(fin).join(" ")) : q.multi ? echapper(fin.split("+").join(", ")) : echapper(fin);
@@ -180,8 +223,8 @@ function svgGraphique(g) {
     s += '<text x="' + (X(axeX) - 4) + '" y="' + (Y(y) + 3.2) + '" text-anchor="end">' + M.nombre(y) + '</text>';
   }
   s += '<text x="' + (X(axeX) - 4) + '" y="' + (Y(axeY) + 11) + '" text-anchor="end">0</text>';
-  s += '<text x="' + (X(x1) + 6) + '" y="' + (Y(axeY) - 5) + '" font-style="italic">' + (g.nomX || "x") + '</text>';
-  s += '<text x="' + (X(axeX) + 5) + '" y="' + (Y(y1) - 4) + '" font-style="italic">' + (g.nomY || "y") + '</text>';
+  s += '<text x="' + (X(x1) + 6) + '" y="' + (Y(axeY) - 5) + '" font-size="13" font-family="Maths Automaths, serif" font-style="italic">' + (g.nomX || "x") + '</text>';
+  s += '<text x="' + (X(axeX) + 5) + '" y="' + (Y(y1) - 4) + '" font-size="13" font-family="Maths Automaths, serif" font-style="italic">' + (g.nomY || "y") + '</text>';
   s += '</g>';
   // Courbes
   const couleurs = ["#1f4e79", "#d9480f", "#2b8a3e"];
@@ -227,20 +270,27 @@ function svgGraphique(g) {
   return s + '</svg>';
 }
 
+// Flèche d'un tableau de variations (dessinée : le caractère ↗ devient un emoji sur certains téléphones)
+function flecheSVG(monte) {
+  return '<svg viewBox="0 0 64 44" role="img" aria-label="' + (monte ? "croissante" : "décroissante") + '"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' +
+    (monte ? '' : ' transform="matrix(1 0 0 -1 0 44)"') + '><path d="M5 39L58 6"/><path d="M45.5 6.2L58 6L52 17"/></g></svg>';
+}
+
 // t = { type: "signes", x: [libellés], signes: ["+", "−", …], zeros: [bool par valeur de x], nom }
 //   ou { type: "variations", x: [libellés], y: [nombres], nom }
 function tableauHTML(t) {
   const n = t.x.length, cols = 2 * n - 1;
-  let h = '<div class="tableau" style="grid-template-columns: 3.2em repeat(' + cols + ', 1fr)">';
-  h += '<div class="tb-tete">x</div>';
+  let h = '<div class="tableau" style="grid-template-columns: ' + (t.type === "signes" ? "3.2em repeat(" + cols + ", 1fr)"
+    : "2.4em " + t.x.map(function () { return "minmax(0, 1fr)"; }).join(" minmax(0, 1.7fr) ")) + '">';
+  h += '<div class="tb-tete"><span class="vx">x</span></div>';
   for (let i = 0; i < n; i++) {
     h += '<div class="tb-x">' + t.x[i] + '</div>';
     if (i < n - 1) h += '<div class="tb-x"></div>';
   }
   if (t.type === "signes") {
-    h += '<div class="tb-tete">' + (t.nom || "f(x)") + '</div>';
+    h += '<div class="tb-tete">' + italiqueX(t.nom || "f(x)") + '</div>';
     for (let i = 0; i < n; i++) {
-      h += '<div class="tb-val' + (t.zeros[i] ? " tb-zero" : "") + '">' + (t.zeros[i] ? "0" : "") + '</div>';
+      h += '<div class="tb-val' + (t.zeros[i] ? " tb-zero" : "") + '">' + (t.zeros[i] ? "<span>0</span>" : "") + '</div>';
       if (i < n - 1) h += '<div class="tb-signe">' + t.signes[i] + '</div>';
     }
   } else {
@@ -252,7 +302,7 @@ function tableauHTML(t) {
       if (i < n - 1) haut = fleche(i) === "↘";
       else haut = fleche(i - 1) === "↗";
       h += '<div class="tb-var ' + (haut ? "haut" : "bas") + '">' + (t.y[i] === null ? "" : M.nombre(t.y[i])) + '</div>';
-      if (i < n - 1) h += '<div class="tb-fleche">' + fleche(i) + '</div>';
+      if (i < n - 1) h += '<div class="tb-fleche">' + flecheSVG(fleche(i) === "↗") + '</div>';
     }
   }
   return h + '</div>';

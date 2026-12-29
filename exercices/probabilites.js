@@ -11,6 +11,9 @@
 const AUTOS_PROBABILITES = (function () {
   const { entier, choix, nombre, melanger, pgcd } = M;
   const { tirerVariante, fabriquer, F } = OUTILS;
+  // Plusieurs informations dans un énoncé : une par ligne
+  const liste = function (l) { return '<ul class="donnees">' + l.map(function (x, i) { return "<li>" + x + (i < l.length - 1 ? " ;" : ".") + "</li>"; }).join("") + "</ul>"; };
+  const boules = function (n, coul) { return n + " boule" + (n > 1 ? "s " + coul + "s" : " " + coul); };
 
   // Fraction simplifiée en affichage, avec sa valeur décimale si elle est courte
   function frac(n, d) {
@@ -82,7 +85,7 @@ const AUTOS_PROBABILITES = (function () {
           const cs = melanger([["rouges", "rouge"], ["bleues", "bleue"], ["vertes", "verte"], ["jaunes", "jaune"]]).slice(0, choix([2, 3]));
           const nb = cs.map(function () { return entier(1, 9); }), k = entier(0, cs.length - 1);
           n = nb.reduce(function (a, b) { return a + b; }, 0); nf = nb[k];
-          enonce = "Une urne contient " + cs.map(function (c, i) { return nb[i] + " boule" + (nb[i] > 1 ? "s " + c[0] : " " + c[1]); }).reduce(function (acc, x, i, l) { return acc + (i === 0 ? "" : i === l.length - 1 ? " et " : ", ") + x; }, "") + ". On tire une boule au hasard. Quelle est la probabilité qu'elle soit " + cs[k][1] + " ?";
+          enonce = "Une urne contient :" + liste(cs.map(function (c, i) { return boules(nb[i], c[1]); })) + "On tire une boule au hasard. Quelle est la probabilité qu'elle soit " + cs[k][1] + " ?";
           favorables = "Il y a " + nf + " boule" + (nf > 1 ? "s " + cs[k][0] : " " + cs[k][1]) + ".";
         } else if (v === "de") {
           n = choix([6, 6, 6, 8, 10, 12]);
@@ -102,7 +105,7 @@ const AUTOS_PROBABILITES = (function () {
           const e = choix([["un cœur", 8, "Il y a 8 cœurs (de l'as au 7)."], ["un roi", 4, "Il y a 4 rois, un par couleur."], ["une figure (valet, dame ou roi)", 12, "Il y a 3 figures par couleur, soit 12 figures."],
                            ["un as rouge", 2, "Il y a 2 as rouges (cœur et carreau)."], ["une carte rouge", 16, "Il y a 16 cartes rouges (cœurs et carreaux)."], ["un pique ou un trèfle", 16, "Il y a 8 piques et 8 trèfles."]]);
           nf = e[1];
-          enonce = "On tire une carte au hasard dans un jeu de 32 cartes (4 couleurs : cœur, carreau, pique, trèfle ; 8 cartes par couleur : as, roi, dame, valet, 10, 9, 8, 7). Quelle est la probabilité de tirer " + e[0] + " ?";
+          enonce = "On tire une carte au hasard dans un jeu de 32 cartes :" + liste(["4 couleurs : cœur, carreau, pique, trèfle", "8 cartes par couleur : as, roi, dame, valet, 10, 9, 8, 7"]) + "Quelle est la probabilité de tirer " + e[0] + " ?";
           favorables = e[2];
         }
         return fabriquer(t.V, opts, { enonce: enonce, favorables: favorables, nf: String(nf), n: String(n), rep: frac(nf, n) },
@@ -192,7 +195,7 @@ const AUTOS_PROBABILITES = (function () {
         valeurs: { p: { role: "les probabilités", liste: ["décimaux à deux chiffres, cohérents : P(A ∩ B) ≤ P(A), P(B) et P(A ∪ B) ≤ 1"] } },
         calculs: ["P(A ∪ B) = P(A) + P(B) − P(A ∩ B), dans le sens demandé"],
         trous: { donnees: "les probabilités données", cherche: "la probabilité cherchée", calcul: "le calcul", rep: "la réponse" },
-        enonces: ["A et B sont deux événements tels que {donnees}. Calculer {cherche}."],
+        enonces: ["A et B sont deux événements tels que :{donnees}Calculer {cherche}."],
         consigne: CONSIGNE,
         reponse: "{rep}",
         corrige: "{calcul}",
@@ -214,17 +217,17 @@ const AUTOS_PROBABILITES = (function () {
         do { a = entier(10, 70); b = entier(10, 70); i = v === "incompatibles" ? 0 : entier(5, Math.min(a, b) - 5); } while (a + b - i > 95 || (v !== "incompatibles" && Math.min(a, b) < 10));
         const u = a + b - i, n = function (x) { return nombre(x / 100); };
         if (v === "incompatibles") {
-          return fabriquer(t.V, opts, { donnees: "P(A) = " + n(a) + " et P(B) = " + n(b) + ", et A et B sont incompatibles", cherche: "P(A ∪ B)",
+          return fabriquer(t.V, opts, { donnees: liste(["P(A) = " + n(a), "P(B) = " + n(b), "A et B sont incompatibles"]), cherche: "P(A ∪ B)",
               calcul: "A et B sont incompatibles : P(A ∩ B) = 0, donc P(A ∪ B) = " + n(a) + " + " + n(b) + " = <strong>" + n(u) + "</strong>.", rep: n(u) },
             { type: "nombre", reponse: u / 100, saisieAttendue: saisie(u / 100), erreurs: [a * b / 10000] });
         }
-        if (v === "union") return fabriquer(t.V, opts, { donnees: "P(A) = " + n(a) + ", P(B) = " + n(b) + " et P(A ∩ B) = " + n(i), cherche: "P(A ∪ B)",
+        if (v === "union") return fabriquer(t.V, opts, { donnees: liste(["P(A) = " + n(a), "P(B) = " + n(b), "P(A ∩ B) = " + n(i)]), cherche: "P(A ∪ B)",
             calcul: "P(A ∪ B) = P(A) + P(B) − P(A ∩ B) = " + n(a) + " + " + n(b) + " − " + n(i) + " = <strong>" + n(u) + "</strong>.", rep: n(u) },
           { type: "nombre", reponse: u / 100, saisieAttendue: saisie(u / 100), erreurs: [a + b <= 100 ? (a + b) / 100 : null] });
-        if (v === "inter") return fabriquer(t.V, opts, { donnees: "P(A) = " + n(a) + ", P(B) = " + n(b) + " et P(A ∪ B) = " + n(u), cherche: "P(A ∩ B)",
+        if (v === "inter") return fabriquer(t.V, opts, { donnees: liste(["P(A) = " + n(a), "P(B) = " + n(b), "P(A ∪ B) = " + n(u)]), cherche: "P(A ∩ B)",
             calcul: "P(A ∪ B) = P(A) + P(B) − P(A ∩ B), donc P(A ∩ B) = P(A) + P(B) − P(A ∪ B) = " + n(a) + " + " + n(b) + " − " + n(u) + " = <strong>" + n(i) + "</strong>.", rep: n(i) },
           { type: "nombre", reponse: i / 100, saisieAttendue: saisie(i / 100), erreurs: [Math.abs(u - a - b) !== i && u - a - b > 0 ? (u - a - b) / 100 : null] });
-        return fabriquer(t.V, opts, { donnees: "P(A) = " + n(a) + ", P(A ∪ B) = " + n(u) + " et P(A ∩ B) = " + n(i), cherche: "P(B)",
+        return fabriquer(t.V, opts, { donnees: liste(["P(A) = " + n(a), "P(A ∪ B) = " + n(u), "P(A ∩ B) = " + n(i)]), cherche: "P(B)",
             calcul: "P(A ∪ B) = P(A) + P(B) − P(A ∩ B), donc P(B) = P(A ∪ B) − P(A) + P(A ∩ B) = " + n(u) + " − " + n(a) + " + " + n(i) + " = <strong>" + n(b) + "</strong>.", rep: n(b) },
           { type: "nombre", reponse: b / 100, saisieAttendue: saisie(b / 100), erreurs: [u - a - i !== b && u - a - i > 0 ? (u - a - i) / 100 : null] });
       }
@@ -393,12 +396,12 @@ const AUTOS_PROBABILITES = (function () {
         }
         const r = entier(1, 5), b = entier(1, 5), n = r + b, deux = Math.random() < 0.5;
         if (deux) {
-          return fabriquer(t.V, opts, { enonce: "Une urne contient " + r + " boule" + (r > 1 ? "s rouges" : " rouge") + " et " + b + " boule" + (b > 1 ? "s bleues" : " bleue") + ". On tire une boule, on note sa couleur, on la remet, puis on tire une seconde boule. Quelle est la probabilité d'obtenir deux boules rouges ?",
+          return fabriquer(t.V, opts, { enonce: "Une urne contient :" + liste([boules(r, "rouge"), boules(b, "bleue")]) + "On tire une boule, on note sa couleur, on la remet, puis on tire une seconde boule. Quelle est la probabilité d'obtenir deux boules rouges ?",
               calcul: "Avec remise, il y a " + n + " × " + n + " = " + n * n + " issues équiprobables (couples de boules).<br>Couples de deux rouges : " + r + " × " + r + " = " + r * r + ".<br>P = " + (M.pgcd(r * r, n * n) > 1 ? F(r * r, n * n) + " = " : "") + "<strong>" + frac(r * r, n * n) + "</strong>.", rep: frac(r * r, n * n) },
             { type: "nombre", reponse: r * r / (n * n), saisieAttendue: saisie(r * r / (n * n)), erreurs: [r / n === r * r / (n * n) ? null : r / n] });
         }
         const nf = 2 * r * b;
-        return fabriquer(t.V, opts, { enonce: "Une urne contient " + r + " boule" + (r > 1 ? "s rouges" : " rouge") + " et " + b + " boule" + (b > 1 ? "s bleues" : " bleue") + ". On tire une boule, on note sa couleur, on la remet, puis on tire une seconde boule. Quelle est la probabilité d'obtenir deux boules de couleurs différentes ?",
+        return fabriquer(t.V, opts, { enonce: "Une urne contient :" + liste([boules(r, "rouge"), boules(b, "bleue")]) + "On tire une boule, on note sa couleur, on la remet, puis on tire une seconde boule. Quelle est la probabilité d'obtenir deux boules de couleurs différentes ?",
             calcul: "Avec remise, il y a " + n + " × " + n + " = " + n * n + " issues équiprobables.<br>Rouge puis bleue : " + r + " × " + b + " = " + r * b + " ; bleue puis rouge : " + b + " × " + r + " = " + r * b + ". Soit " + nf + " issues.<br>P = " + (M.pgcd(nf, n * n) > 1 ? F(nf, n * n) + " = " : "") + "<strong>" + frac(nf, n * n) + "</strong>.", rep: frac(nf, n * n) },
           { type: "nombre", reponse: nf / (n * n), saisieAttendue: saisie(nf / (n * n)), erreurs: [r * b / (n * n)] });
       }

@@ -3,21 +3,22 @@
 /* ============================================================
    Saisie des réponses : boîtes (fraction, exposant, indice) et curseur
    ------------------------------------------------------------
-   Une réponse est une chaîne ordinaire où cinq marques invisibles
+   Une réponse est une chaîne ordinaire où six marques invisibles
    délimitent les boîtes :
      F numérateur S dénominateur C   fraction
      E exposant C                    exposant
      I indice C                      u avec son indice
+     R radicande C                   racine carrée
    Le curseur est une position entre deux signes de la chaîne.
    lineariser() traduit la réponse pour le vérificateur (maths.js) :
    la fraction devient (…)/(…), l'exposant ^(…), sans ambiguïté.
    ============================================================ */
 
 const SAISIE = (function () {
-  const F = "\uE000", S = "\uE001", E = "\uE002", I = "\uE003", C = "\uE004";
-  const MARQUES = F + S + E + I + C;
+  const F = "\uE000", S = "\uE001", E = "\uE002", I = "\uE003", C = "\uE004", R = "\uE005";
+  const MARQUES = F + S + E + I + C + R;
   const LONGUEUR_MAX = 40;
-  const ouvre = function (x) { return x === F || x === E || x === I; };
+  const ouvre = function (x) { return x === F || x === E || x === I || x === R; };
   const estMarque = function (x) { return x.length === 1 && MARQUES.indexOf(x) >= 0; };
 
   // Les signes de la réponse (« ou » compte pour un seul)
@@ -59,12 +60,12 @@ const SAISIE = (function () {
     for (let k = i + 1, f = fermeture(t, i); k < f; k++) if (t[k] !== S) return false;
     return true;
   }
-  // Nom de la boîte où se trouve le curseur ("numérateur", "dénominateur", "exposant", "indice" ou null)
+  // Nom de la boîte où se trouve le curseur ("numérateur", "dénominateur", "exposant", "indice", "racine" ou null)
   function boiteCourante(s, p) {
     const t = signes(s), b = boites(t, p);
     if (!b.length) return null;
     const i = b[b.length - 1], x = t[i];
-    return x === F ? (p <= separateur(t, i) ? "numérateur" : "dénominateur") : x === E ? "exposant" : "indice";
+    return x === F ? (p <= separateur(t, i) ? "numérateur" : "dénominateur") : x === E ? "exposant" : x === R ? "racine" : "indice";
   }
 
   /* ---------- Déplacements ---------- */
@@ -109,6 +110,9 @@ const SAISIE = (function () {
 
     const avant = t[p - 1], apresExposant = avant === C && t[ouverture(t, p - 1)] === E;
     if (touche === "frac") return mettre([F, S, C], 1);                  // deux cases vides, curseur au numérateur
+    if (touche === "√") return mettre([R, C], 1);
+    // un exposant se met sur un nombre, une lettre, une parenthèse ou une boîte : jamais après un opérateur
+    if ((touche === "^" || touche === "²") && !(avant === C || /^[0-9A-Za-zπ)²%]$/.test(avant || ""))) return rendre(t, p);
     if (touche === "^") {
       if (apresExposant) return rendre(t, p - 1);                       // on continue l'exposant déjà écrit
       if (avant === "²") return rendre(t.slice(0, p - 1).concat([E, "2", C], t.slice(p)), p + 1);
@@ -171,6 +175,12 @@ const SAISIE = (function () {
           if (!/[0-9A-Za-z)%]$/.test(r) || / ou $/.test(r)) signaler(/²$/.test(r) ? "Écris un seul exposant." : "Il manque le nombre qui porte l'exposant.");
           if (suite === E || suite === "²") signaler("Écris un seul exposant.");
           r += /^([-−]?\d+|[a-z])$/.test(x) && !/^[0-9,.%]$/.test(suite) ? "^" + x : "^(" + x + ")";
+        } else if (c === R) {
+          const x = lire(i + 1, f);
+          if (!x) signaler(VIDE);
+          const y = /^(\d+([.,]\d+)?|[a-z])$/.test(x) ? "√" + x : "√(" + x + ")";
+          // (√5)², et (√5)3 : ce qui suit n'est pas sous la racine
+          r += suite === E || /^[²0-9,.]$/.test(suite) ? "(" + y + ")" : y;
         } else {
           const x = lire(i + 1, f).replace(/−/g, "-");
           if (!x) signaler(VIDE);
@@ -213,6 +223,7 @@ const SAISIE = (function () {
           const m = separateur(t, i);
           h += '<span class="frac">' + boite(i + 1, m, i === ici && dansNum) + boite(m + 1, f, i === ici && !dansNum) + "</span>";
         } else if (c === E) h += "<sup>" + boite(i + 1, f, i === ici) + "</sup>";
+        else if (c === R) h += racineHTML(boite(i + 1, f, i === ici), !o.reperes && !/^(\d+(,\d+)?|[a-z])$/.test(t.slice(i + 1, f).join("")));
         else h += "u<sub>" + boite(i + 1, f, i === ici) + "</sub>";
         i = f;
       }

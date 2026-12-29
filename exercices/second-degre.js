@@ -8,7 +8,7 @@
 
 const AUTOS_SECOND_DEGRE = (function () {
   const { entier, choix, nombre, arrondi, pgcd } = M;
-  const { tirerVariante, fabriquer, F, fracTexte, fracHTML, rel, poly, fonctionPoly, affine, nz, INF, ensembleSigne, complement, SYMB } = OUTILS;
+  const { tirerVariante, fabriquer, F, fracTexte, fracHTML, rel, poly, fonctionPoly, affine, nz, signeProduit, termes, INF, ensembleSigne, complement, SYMB } = OUTILS;
 
   // a(x − α)² + β
   function canon(a, al, be) {
@@ -202,7 +202,7 @@ const AUTOS_SECOND_DEGRE = (function () {
     /* ---------- 4. Racine évidente, somme et produit ---------- */
     {
       id: "sd-racine-evidente",
-      titre: "Racine évidente, somme et produit des racines",
+      titre: "Relations entre coefficients et racines",
       fiche: `
         <p>Si x<sub>1</sub> et x<sub>2</sub> sont les solutions de ax² + bx + c = 0 :</p>
         <div class="formule">x<sub>1</sub> + x<sub>2</sub> = −<span class="frac"><span>b</span><span>a</span></span> &nbsp;·&nbsp; x<sub>1</sub> × x<sub>2</sub> = <span class="frac"><span>c</span><span>a</span></span></div>
@@ -279,7 +279,7 @@ const AUTOS_SECOND_DEGRE = (function () {
     /* ---------- 5. Sommet, extremum ---------- */
     {
       id: "sd-sommet",
-      titre: "Sommet de la parabole, extremum",
+      titre: "Sommet de la parabole et extremum",
       fiche: `
         <p>Pour f(x) = a(x − α)² + β (<strong>forme canonique</strong>), le sommet de la parabole est S(α ; β) :</p>
         <p class="exemple">· si a &gt; 0, f admet un <strong>minimum</strong> β, atteint en x = α ;<br>
@@ -338,10 +338,99 @@ const AUTOS_SECOND_DEGRE = (function () {
       }
     },
 
+    /* ---------- 6. Formes d'écriture ---------- */
+    {
+      id: "sd-developper",   // ancien titre « Forme canonique ou factorisée → forme développée »
+      titre: "Formes d'écriture",
+      fiche: `
+        <p>Un trinôme f(x) peut s'écrire sous trois formes :</p>
+        <p class="exemple">· <strong>développée</strong> : ax² + bx + c ;<br>
+          · <strong>factorisée</strong>, s'il a des racines : a(x − x<sub>1</sub>)(x − x<sub>2</sub>), ou a(x − x<sub>0</sub>)² si la racine est double ;<br>
+          · <strong>canonique</strong> : a(x − α)² + β, où (α ; β) est le sommet de la parabole.</p>
+        <p>Le nombre <strong>a est le même dans les trois formes</strong>. Pour revenir à la forme développée, on développe : d'abord le carré ou le produit des parenthèses, puis on multiplie par a, puis on ajoute β. Pour écrire la forme factorisée ou canonique, on lit a sur la forme développée, puis on place les racines ou les coordonnées du sommet.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f(x) = 2(x − 3)² + 1<br>
+          f(x) = 2(x² − 6x + 9) + 1<br>
+          f(x) = 2x² − 12x + 18 + 1<br>
+          f(x) = 2x² − 12x + 19</div>
+        <div class="exemple"><strong>Exemple 2</strong> : f(x) = −2x² + 2x + 12 a pour racines −2 et 3.<br>
+          a = −2, donc f(x) = −2(x − (−2))(x − 3)<br>
+          f(x) = −2(x + 2)(x − 3)</div>
+        <div class="exemple"><strong>Exemple 3</strong> : f(x) = 3x² + 6x − 1 ; le sommet de la parabole est S(−1 ; −4).<br>
+          a = 3, donc f(x) = 3(x − (−1))² + (−4)<br>
+          f(x) = 3(x + 1)² − 4</div>`,
+      modele: {
+        valeurs: {
+          canonique: { role: "vers la forme développée, depuis la forme canonique", liste: ["a parmi 1, 2, 3, −1, −2 ; α de −5 à 5 ; β de −9 à 9"] },
+          factorisee: { role: "vers la forme développée, depuis la forme factorisée", liste: ["a parmi 1, 2, −1, −2, 3 ; racines de −6 à 6"] },
+          racines: { role: "vers la forme factorisée", liste: ["a parmi 1, 2, −1, −2, 3 ; racines données, de −6 à 6 ; racine double une fois sur quatre"] },
+          sommet: { role: "vers la forme canonique", liste: ["a parmi 1, 2, 3, −1, −2 ; sommet donné, α de −5 à 5 et β de −9 à 9, non nuls"] }
+        },
+        calculs: ["développement complet, ou lecture de a puis des racines ou du sommet"],
+        trous: { f: "la forme donnée", etape: "l'étape intermédiaire", res: "la forme demandée", donnee: "les racines données", al: "α", be: "β", a: "a" },
+        enonces: ["Écrire f(x) = {f} sous forme développée réduite."],
+        reponse: "{res}",
+        corrige: "f(x) = {etape} = <strong>{res}</strong>.",
+        variantes: [
+          { nom: "Canonique → développée", cle: "canonique", poids: 2,
+            erreurs: [{ si: "(x − α)² développé en x² − α²", message: "(x − α)² = x² − 2αx + α² : il ne faut pas oublier le double produit." },
+                      { si: "a ne multiplie pas tous les termes", message: "Le facteur a multiplie tous les termes du carré développé." }] },
+          { nom: "Factorisée → développée", cle: "factorisee", poids: 2,
+            erreurs: [{ si: "a oublié", message: "N'oublie pas de multiplier par le facteur a." }] },
+          { nom: "Développée → factorisée (racines données)", cle: "vers-factorisee", poids: 3,
+            enonces: ["Le trinôme f(x) = {f} a pour {donnee}. Écrire f(x) sous forme factorisée."],
+            consigne: "Écris seulement l'expression, sans « f(x) = ».",
+            corrige: "a = {a} et f(x) a pour {donnee} :<br>f(x) = {etape} = <strong>{res}</strong>.",
+            erreurs: [{ si: "a oublié", message: "Il manque le coefficient a = {a} : la forme factorisée commence par a." },
+                      { si: "signes des racines inversés", message: "Attention aux signes : une racine r donne le facteur (x − r)." }] },
+          { nom: "Développée → canonique (sommet donné)", cle: "vers-canonique", poids: 3,
+            enonces: ["Soit f(x) = {f}. Sa parabole a pour sommet S({al} ; {be}). Écrire f(x) sous forme canonique."],
+            consigne: "Écris seulement l'expression, sans « f(x) = ».",
+            corrige: "a = {a}, α = {al} et β = {be} :<br>f(x) = a(x − α)² + β = <strong>{res}</strong>.",
+            erreurs: [{ si: "a oublié", message: "Il manque le coefficient a = {a} devant le carré." },
+                      { si: "signe de α inversé", message: "Attention au signe : la forme canonique contient (x − α)², avec α = {al}." }] }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        if (v === "canonique" || v === "vers-canonique") {
+          const a = choix([1, 2, 3, -1, -2]), al = nz(-5, 5), be = nz(-9, 9);
+          const co = [a * al * al + be, -2 * a * al, a];
+          if (v === "vers-canonique") {
+            const g = function (k, r) { return fonctionPoly([k * r * r + be, -2 * k * r, k]); };
+            return fabriquer(t.V, opts, { f: poly(co), a: nombre(a), al: nombre(al), be: nombre(be), res: canon(a, al, be) },
+              { type: "expression", forme: "canonique", reponseFonction: fonctionPoly(co), erreurs: [a !== 1 ? g(1, al) : null, g(a, -al)] });
+          }
+          const carre = poly([al * al, -2 * al, 1]);
+          const etape = (a === 1 ? carre : (a === -1 ? "−" : nombre(a)) + "(" + carre + ")") + (be > 0 ? " + " + be : " − " + (-be));
+          return fabriquer(t.V, opts, { f: canon(a, al, be), etape: etape, res: poly(co) }, {
+            type: "expression", forme: "developpee", reponseFonction: fonctionPoly(co),
+            erreurs: [fonctionPoly([-a * al * al + be, 0, a]), a !== 1 ? fonctionPoly([al * al + be, -2 * al, a]) : null]
+          });
+        }
+        const a = choix([1, 2, -1, -2, 3]);
+        let r1, r2; do { r1 = nz(-6, 6); r2 = nz(-6, 6); } while (r1 === r2);
+        if (v === "vers-factorisee") {
+          if (Math.random() < 0.25) r2 = r1;
+          if (r1 > r2) { const x = r1; r1 = r2; r2 = x; }
+          const co = depuisRacines(a, r1, r2), k = a === 1 ? "" : a === -1 ? "−" : nombre(a);
+          const etape = r1 === r2 ? k + "(x − " + rel(r1) + ")²" : k + "(x − " + rel(r1) + ")(x − " + rel(r2) + ")", res = fact(a, r1, r2);
+          return fabriquer(Object.assign({}, t.V, etape === res ? { corrige: "a = {a} et f(x) a pour {donnee} :<br>f(x) = <strong>{res}</strong>." } : {}), opts,
+            { f: poly(co), a: nombre(a), etape: etape, res: res, donnee: r1 === r2 ? "racine double " + nombre(r1) : "racines " + nombre(r1) + " et " + nombre(r2) },
+            { type: "expression", forme: "factorisee", reponseFonction: fonctionPoly(co), erreurs: [a !== 1 ? fonctionPoly(depuisRacines(1, r1, r2)) : null, r1 === -r2 ? null : fonctionPoly(depuisRacines(a, -r1, -r2))] });
+        }
+        const co = depuisRacines(a, r1, r2), sansA = depuisRacines(1, r1, r2);
+        const etape = a === 1 ? poly(sansA) : (a === -1 ? "−" : nombre(a)) + "(" + poly(sansA) + ")";
+        return fabriquer(t.V, opts, { f: fact(a, r1, r2), etape: etape, res: poly(co) }, {
+          type: "expression", forme: "developpee", reponseFonction: fonctionPoly(co), erreurs: [a !== 1 ? fonctionPoly(sansA) : null]
+        });
+      }
+    },
+
     /* ---------- 6. Variations d'un trinôme ---------- */
     {
       id: "sd-variations",
-      titre: "Variations d'une fonction du second degré",
+      titre: "Variations d'un trinôme",
       fiche: `
         <p>Pour f(x) = ax² + bx + c, de sommet d'abscisse α = −<span class="frac"><span>b</span><span>2a</span></span> :</p>
         <p class="exemple">· si a &gt; 0 : f est <strong>décroissante</strong> sur ]−∞ ; α] puis <strong>croissante</strong> sur [α ; +∞[ (minimum en α) ;<br>
@@ -403,7 +492,7 @@ const AUTOS_SECOND_DEGRE = (function () {
       id: "sd-signe-tableau",
       titre: "Signe d'un trinôme",
       get fiche() {
-        const tab = function (x, s, z) { return tableauHTML({ type: "signes", x: x, signes: s, zeros: z }); };
+        const tab = function (x, s, z) { return tableauHTML({ type: "signes", nom: "P(x)", x: x, signes: s, zeros: z }); };
         return `
         <div class="formule">ax² + bx + c est du signe de a, sauf entre ses racines (s'il en a deux)</div>
         <p>On calcule Δ = b² − 4ac, puis :</p>
@@ -417,6 +506,11 @@ const AUTOS_SECOND_DEGRE = (function () {
         <div class="exemple"><strong>Exemple 2</strong> : P(x) = 2x² − 4x + 5<br>
           Δ = (−4)² − 4 × 2 × 5 = −24 : pas de racine.<br>
           a = 2 est positif : P(x) est positif pour tout x.` + tab(["−∞", "+∞"], ["+"], [false, false]) + `</div>
+        <p><strong>Si P(x) est déjà factorisé</strong>, on ne développe pas : les valeurs qui annulent chaque facteur sont les racines. Pour a(x − x<sub>1</sub>)(x − x<sub>2</sub>), le signe de a donne la règle ci-dessus. Pour (ax + b)(cx + d), on cherche le signe de chaque facteur, puis celui du produit.</p>
+        <div class="exemple"><strong>Exemple 3</strong> : P(x) = (2x − 6)(1 − x)<br>
+          2x − 6 = 0 donne x = 3 ; 1 − x = 0 donne x = 1.<br>
+          Entre 1 et 3 : 2x − 6 est négatif et 1 − x est négatif, donc P(x) est positif.<br>
+          Ailleurs, les deux facteurs sont de signes contraires : P(x) est négatif.` + tab(["−∞", "1", "3", "+∞"], ["−", "+", "−"], [false, true, true, false]) + `</div>
         <div class="calcul"><strong>Plus grand ensemble où P(x) est positif</strong><br>
           On lit les intervalles du tableau où il y a « + » : avec « strictement », sans les racines (crochets ouverts) ; avec « ou nul », racines comprises (crochets fermés). Exemple 1 : P(x) ≥ 0 sur [−2 ; 3].</div>`;
       },
@@ -424,21 +518,26 @@ const AUTOS_SECOND_DEGRE = (function () {
         valeurs: {
           deux: { role: "Δ > 0", liste: ["racines entières de −6 à 6, distinctes", "a parmi 1, −1, 2, −2"] },
           double: { role: "Δ = 0", liste: ["a(x − x₀)² développé, x₀ de −5 à 5"] },
-          sans: { role: "Δ < 0", liste: ["a(x − α)² + β développé, aβ > 0"] }
+          sans: { role: "Δ < 0", liste: ["a(x − α)² + β développé, aβ > 0"] },
+          factorisee: { role: "formes factorisées", liste: ["a(x − x₁)(x − x₂) ou a(x − x₀)², a parmi −3, −2, −1, 1, 2, 3", "(ax + b)(cx + d), a et c de −3 à 3, b et d de −9 à 9"] }
         },
         calculs: ["Δ, racines, puis signe de a à l'extérieur des racines"],
         trous: { f: "le trinôme", detail: "le calcul de Δ et des racines", a: "a", signeA: "« positif » ou « négatif »", regle: "la règle de signe appliquée", x1: "petite racine", x2: "grande racine", x0: "racine double", signes: "les signes attendus", quoi: "« strictement positif »…", sol: "l'ensemble cherché" },
-        enonces: ["Compléter le tableau de signes de P(x) = {f}."],
-        consigne: "Tape les racines dans l'ordre croissant, puis touche chaque case de signe pour choisir + ou −.",
+        enonces: ["Dresser le tableau de signes de P(x) = {f}."],
+        consigne: "Choisis le nombre de valeurs, puis complète le tableau : les valeurs dans l'ordre croissant, et chaque case de signe en la touchant.",
         corrige: "{detail}<br>a = {a} est {signeA} : {regle}",
         variantes: [
           { nom: "Tableau, deux racines", cle: "tab-deux", poids: 3, reponse: "valeurs {x1} et {x2} ; signes {signes}" },
-          { nom: "Tableau, racine double", cle: "tab-double", reponse: "valeur {x0} ; signes {signes}",
-            consigne: "Tape la racine, puis touche chaque case de signe pour choisir + ou −." },
-          { nom: "Tableau, pas de racine", cle: "tab-sans", reponse: "signe {signes}",
-            consigne: "Il n'y a pas de valeur à taper si P(x) ne s'annule pas : touche la case de signe pour choisir + ou −." },
+          { nom: "Tableau, racine double", cle: "tab-double", reponse: "valeur {x0} ; signes {signes}" },
+          { nom: "Tableau, pas de racine", cle: "tab-sans", reponse: "aucune valeur ; signe {signes}" },
+          { nom: "Tableau, forme a(x − x₁)(x − x₂)", cle: "fact-racines", poids: 2, reponse: "valeurs {x1} et {x2} ; signes {signes}",
+            corrige: "{lignes}a = {a} est {signeA} : {regle}" },
+          { nom: "Tableau, forme a(x − x₀)²", cle: "fact-double", reponse: "valeur {x0} ; signes {signes}",
+            corrige: "{lignes}a = {a} est {signeA} : {regle}" },
+          { nom: "Tableau, produit de deux facteurs affines", cle: "fact-produit", poids: 2, reponse: "valeurs {r1} et {r2} ; signes {signes}",
+            corrige: "{lignes}" },
           { nom: "Plus grand ensemble où P(x) est positif ou négatif", cle: "ensemble", poids: 3,
-            enonces: ["Sur quel plus grand ensemble le trinôme P(x) = {f} est-il {quoi} ?"],
+            enonces: ["Quel est le plus grand ensemble sur lequel le trinôme P(x) = {f} est {quoi} ?"],
             consigne: "Réponds par un intervalle ou une réunion d'intervalles.",
             reponse: "{sol}",
             corrige: "{detail}<br>a = {a} est {signeA} : {regle}<br>P(x) est {quoi} sur <strong>{sol}</strong>.",
@@ -450,18 +549,30 @@ const AUTOS_SECOND_DEGRE = (function () {
         const t = tirerVariante(this.modele, opts), v = t.V.cle;
         const a = choix([1, 1, -1, 2, -2]), s = Math.sign(a), sgn = function (w) { return w > 0 ? "+" : "−"; };
         const mot = function (w) { return w > 0 ? "positif" : "négatif"; };
+        // l'élève choisit d'abord le nombre de valeurs, puis complète le tableau correspondant
+        const question = function (V, vals, nb, aideNombre, d) {
+          d.nombre = nb; d.titreNombre = "Combien de valeurs annulent P(x) ?"; d.aideNombre = aideNombre;
+          d.tableauTrous.nom = "P(x)"; d.tableauCorrige.nom = "P(x)";
+          return fabriquer(V, opts, vals, d);
+        };
+        if (v === "fact-produit") {
+          const P = signeProduit("P(x)");
+          return question(t.V, P.vals, 2, "Chaque facteur s'annule en une valeur : deux valeurs annulent P(x).", P.d);
+        }
         if (v === "tab-sans") {
           const al = entier(-4, 4), be = s * entier(1, 6), co = [a * al * al + be, -2 * a * al, a];
-          return fabriquer(t.V, opts, { f: poly(co), detail: detailDelta(co) + " &lt; 0 : pas de racine.", a: nombre(a), signeA: mot(s), regle: "P(x) est " + mot(s) + " pour tout x.", signes: sgn(s) },
+          return question(t.V, { f: poly(co), detail: detailDelta(co) + " &lt; 0 : pas de racine.", a: nombre(a), signeA: mot(s), regle: "P(x) est " + mot(s) + " pour tout x.", signes: sgn(s) },
+            0, detailDelta(co) + " est négatif : aucune valeur n'annule P(x).",
             { type: "etapes", parties: [], choix: [], tableauTrous: { x: ["−∞", "+∞"], zeros: [false, false] }, signesAttendus: [sgn(s)], erreurs: [],
               erreursSignes: [[sgn(-s), "Δ &lt; 0 : P(x) a le signe de a = " + nombre(a) + " pour tout x."]], aideSignes: "Calcule Δ : s'il est négatif, P(x) a toujours le signe de a.",
               saisieAttendue: sgn(s), tableauCorrige: { type: "signes", x: ["−∞", "+∞"], signes: [sgn(s)], zeros: [false, false] } });
         }
-        if (v === "tab-double") {
-          const x0 = nz(-5, 5), co = depuisRacines(a, x0, x0);
-          return fabriquer(t.V, opts, { f: poly(co), detail: detailDelta(co) + " : une racine double x<sub>0</sub> = " + F(rel(-co[1]).replace(/^\((.*)\)$/, "$1"), "2 × " + rel(a)) + " = " + nombre(x0) + ".",
+        if (v === "tab-double" || v === "fact-double") {
+          const x0 = nz(-5, 5), co = depuisRacines(a, x0, x0), factorise = v === "fact-double", fx = affine(1, -x0);
+          return question(t.V, { f: factorise ? fact(a, x0, x0) : poly(co), lignes: fx + " = 0 donne x = " + nombre(x0) + " : une seule valeur annule P(x).<br>Le carré (" + fx + ")² est positif ou nul.<br>", detail: detailDelta(co) + " : une racine double x<sub>0</sub> = " + F(rel(-co[1]).replace(/^\((.*)\)$/, "$1"), "2 × " + rel(a)) + " = " + nombre(x0) + ".",
               a: nombre(a), signeA: mot(s), regle: "P(x) est " + mot(s) + " pour tout x, et nul en " + nombre(x0) + ".", x0: nombre(x0), signes: sgn(s) + " 0 " + sgn(s) },
-            { type: "etapes", choix: [], parties: [{ titre: "", type: "nombre", reponse: x0, erreurs: [[-x0, "Attention au signe : x<sub>0</sub> = −b ÷ (2a)."]], aide: "Δ = 0 : la racine double est x<sub>0</sub> = −b ÷ (2a)." }],
+            1, factorise ? "Le facteur " + fx + " est au carré : une seule valeur annule P(x)." : detailDelta(co) + " : le trinôme a une racine double, donc une seule valeur annule P(x).",
+            { type: "etapes", choix: [], parties: [{ titre: "", type: "nombre", reponse: x0, erreurs: [[-x0, factorise ? "Attention au signe : " + fx + " s'annule en " + nombre(x0) + "." : "Attention au signe : x<sub>0</sub> = −b ÷ (2a)."]], aide: factorise ? "Résous " + fx + " = 0." : "Δ = 0 : la racine double est x<sub>0</sub> = −b ÷ (2a)." }],
               tableauTrous: { x: ["−∞", 0, "+∞"], zeros: [false, true, false] }, signesAttendus: [sgn(s), sgn(s)], erreurs: [],
               erreursSignes: [[sgn(-s) + sgn(-s), "Δ = 0 : P(x) a le signe de a = " + nombre(a) + " des deux côtés de la racine."], [sgn(-s) + sgn(s), "Δ = 0 : P(x) ne change pas de signe ; il a le signe de a des deux côtés."], [sgn(s) + sgn(-s), "Δ = 0 : P(x) ne change pas de signe ; il a le signe de a des deux côtés."]],
               saisieAttendue: x0 + "|" + sgn(s) + sgn(s), tableauCorrige: { type: "signes", x: ["−∞", nombre(x0), "+∞"], signes: [sgn(s), sgn(s)], zeros: [false, true, false] } });
@@ -473,18 +584,20 @@ const AUTOS_SECOND_DEGRE = (function () {
         const detail = detailDelta(co) + ", √Δ = " + nombre(rd) + ".<br>x<sub>1</sub> = " + ra(-1) + " = " + nombre(xa) + " et x<sub>2</sub> = " + ra(1) + " = " + nombre(xb) + ".";
         const ss = [s, -s, s], sg = ss.map(sgn), regle = "P(x) est " + mot(s) + " à l'extérieur des racines et " + mot(-s) + " entre elles.";
         const xs = [-INF, r1, r2, INF], sp = [s, 0, 0, s];
-        const base = { f: poly(co), detail: detail, a: nombre(a), signeA: mot(s), regle: regle, x1: nombre(r1), x2: nombre(r2), signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] };
+        const factorise = v === "fact-racines", eg = function (r) { return (r === 0 ? "x" : affine(1, -r)) + " = 0 donne x = " + nombre(r); };
+        const base = { f: factorise ? (Math.random() < 0.5 ? fact(a, r1, r2) : r1 === 0 ? fact(a, r1, r2) : fact(a, r2, r1)) : poly(co), lignes: eg(r1) + " ; " + eg(r2) + ".<br>", detail: detail, a: nombre(a), signeA: mot(s), regle: regle, x1: nombre(r1), x2: nombre(r2), signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] };
         if (v === "ensemble") {
           const op = choix([">", ">=", "<", "<="]), sol = ensembleSigne(xs, sp, ss, op);
           const quoi = { ">": "strictement positif", ">=": "positif ou nul", "<": "strictement négatif", "<=": "négatif ou nul" }[op];
           return fabriquer(t.V, opts, Object.assign(base, { quoi: quoi, sol: M.texteIntervalles(sol) }),
             { type: "intervalle", reponse: sol, erreurs: [ensembleSigne(xs, sp, ss, complement(op))],
-              tableauCorrige: { type: "signes", x: xs.map(txt), signes: sg, zeros: [false, true, true, false] } });
+              tableauCorrige: { type: "signes", nom: "P(x)", x: xs.map(txt), signes: sg, zeros: [false, true, true, false] } });
         }
-        const err = function (r, autre) { const e = [[autre, "Range les deux racines dans l'ordre croissant : la plus petite à gauche."]]; if (-r !== r && -r !== autre) e.push([-r, "Attention au signe : vérifie le calcul des racines avec −b ± √Δ."]); return e; };
-        return fabriquer(t.V, opts, base, {
-          type: "etapes", choix: [], parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: err(r1, r2), aide: "Les valeurs à placer sont les racines : calcule Δ, puis (−b ± √Δ) ÷ (2a)." },
-                                               { titre: "", type: "nombre", reponse: r2, erreurs: err(r2, r1), aide: "Les valeurs à placer sont les racines : calcule Δ, puis (−b ± √Δ) ÷ (2a)." }],
+        const err = function (r, autre) { const e = [[autre, "Range les deux racines dans l'ordre croissant : la plus petite à gauche."]]; if (-r !== r && -r !== autre) e.push([-r, factorise ? "Attention au signe : (x − r) s'annule en r, et (x + r) en −r." : "Attention au signe : vérifie le calcul des racines avec −b ± √Δ."]); return e; };
+        const aideX = factorise ? "Les valeurs à placer annulent chacune un facteur." : "Les valeurs à placer sont les racines : calcule Δ, puis (−b ± √Δ) ÷ (2a).";
+        return question(t.V, base, 2, factorise ? "Chaque facteur s'annule en une valeur : deux valeurs annulent P(x)." : detailDelta(co) + " est positif : le trinôme a deux racines, donc deux valeurs annulent P(x).", {
+          type: "etapes", choix: [], parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: err(r1, r2), aide: aideX },
+                                               { titre: "", type: "nombre", reponse: r2, erreurs: err(r2, r1), aide: aideX }],
           tableauTrous: { x: ["−∞", 0, 1, "+∞"], zeros: [false, true, true, false] }, signesAttendus: sg, erreurs: [],
           erreursSignes: [[sg.map(function (w) { return w === "+" ? "−" : "+"; }).join(""), "Les signes sont inversés : a = " + nombre(a) + " est " + mot(s) + ", donc P(x) est " + mot(s) + " à l'extérieur des racines."]],
           aideSignes: "P(x) a le signe de a à l'extérieur des racines (aux deux bouts), et le signe contraire entre elles.",
@@ -512,6 +625,10 @@ const AUTOS_SECOND_DEGRE = (function () {
           Δ = 3² − 4 × 1 × (−10) = 49 ; racines −5 et 2.<br>
           a = 1 est positif : le trinôme est positif à l'extérieur des racines.<br>
           L'ensemble des solutions est ]−∞ ; −5] ∪ [2 ; +∞[.</div>
+        <div class="exemple"><strong>Exemple 3</strong> : (x − 2)(x + 3) ≤ 0, déjà factorisée : on ne développe pas.<br>
+          x − 2 s'annule en 2 et x + 3 en −3 ; le coefficient de x² est positif.<br>
+          Le produit est négatif entre −3 et 2.<br>
+          L'ensemble des solutions est [−3 ; 2].</div>
         <p class="calcul"><strong>Pour s'en souvenir</strong><br>
           a &gt; 0 : parabole ∪, sous l'axe entre les racines. a &lt; 0 : parabole ∩, au-dessus de l'axe entre les racines.</p>`,
       modele: {
@@ -537,6 +654,10 @@ const AUTOS_SECOND_DEGRE = (function () {
             enonces: ["Résoudre l'inéquation {ineq}."],
             corrige: "On ramène tout dans le membre de gauche : {f} {op} 0 &nbsp;({operation}).<br>{detail}.<br>a = {a} : le trinôme est {ext} à l'extérieur des racines et {int} entre elles.<br>L'ensemble des solutions est <strong>{sol}</strong>.",
             erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : avec a = {a}, le trinôme est {ext} à l'extérieur des racines." }] },
+          { nom: "Expression factorisée", cle: "factorisee", poids: 4,
+            corrige: "{f1} s'annule en {x1} et {f2} en {x2}.<br>Avec le signe de chaque facteur, le produit est {ext} à l'extérieur de ces valeurs et {int} entre elles.<br>L'ensemble des solutions est <strong>{sol}</strong>.",
+            erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : le produit est {ext} à l'extérieur des valeurs qui l'annulent." },
+                      { si: "valeurs opposées", message: "Attention : {f1} s'annule en {x1} (et non en son opposé)." }] },
           { nom: "Pas de racine", cle: "sans",
             corrige: "{detail} &lt; 0 : pas de racine, le trinôme a toujours le signe de a = {a}. Donc S = <strong>{sol}</strong>.",
             astuce: "Quand Δ &lt; 0, le trinôme ne change jamais de signe.",
@@ -553,6 +674,20 @@ const AUTOS_SECOND_DEGRE = (function () {
           const sol = [{ a: -INF, b: INF, fa: false, fb: false }];
           return fabriquer(t.V, opts, { f: poly(co), op: SYMB[op], a: nombre(a), sol: M.texteIntervalles(sol), detail: detailDelta(co) },
             { type: "intervalle", reponse: sol, erreurs: [] });
+        }
+        if (v === "factorisee") {
+          // (x − p)(x − q), x(x − p), (p − x)(x − q) ou (ax − ap)(x − q)
+          const g = choix(["simple", "simple", "x", "oppose", "coef"]);
+          let p, q; do { p = g === "x" ? 0 : nz(-6, 6); q = nz(-6, 6); } while (p === q);
+          const k = g === "oppose" ? -1 : g === "coef" ? choix([2, 3]) : 1, f1 = g === "oppose" ? termes([[p, 0], [-1, 1]]) : affine(k, -k * p), f2 = affine(1, -q);
+          const s = Math.sign(k), ss = [s, -s, s], sp = [s, 0, 0, s], op = choix(["<", "<=", ">", ">="]);
+          const xs = function (u, w) { return [-INF, Math.min(u, w), Math.max(u, w), INF]; }, mot = function (w) { return w > 0 ? "positif" : "négatif"; };
+          const sol = ensembleSigne(xs(p, q), sp, ss, op);
+          return fabriquer(t.V, opts, { f: (g === "x" ? "x" : "(" + f1 + ")") + "(" + f2 + ")", op: SYMB[op], f1: f1, f2: f2, x1: nombre(p), x2: nombre(q), ext: mot(s), int: mot(-s), sol: M.texteIntervalles(sol) }, {
+            type: "intervalle", reponse: sol,
+            tableauCorrige: { type: "signes", x: xs(p, q).map(txt), signes: ss.map(function (w) { return w > 0 ? "+" : "−"; }), zeros: [false, true, true, false], nom: "produit" },
+            erreurs: [ensembleSigne(xs(p, q), sp, ss, complement(op)), p === -q ? null : ensembleSigne(xs(-p, -q), sp, ss, op)]
+          });
         }
         let r1, r2; do { r1 = entier(-6, 6); r2 = entier(-6, 6); } while (r1 >= r2);
         const co = depuisRacines(a, r1, r2), op = choix(["<", "<=", ">", ">="]);
@@ -581,58 +716,6 @@ const AUTOS_SECOND_DEGRE = (function () {
           type: "intervalle", reponse: sol,
           tableauCorrige: { type: "signes", x: xs.map(txt), signes: ss.map(function (w) { return w > 0 ? "+" : "−"; }), zeros: [false, true, true, false] },
           erreurs: [ensembleSigne(xs, sp, ss, complement(op))]
-        });
-      }
-    },
-
-    /* ---------- 8. Passer à la forme développée ---------- */
-    {
-      id: "sd-developper",
-      titre: "Forme canonique ou factorisée → forme développée",
-      fiche: `
-        <p>Pour retrouver la forme développée ax² + bx + c, on développe en respectant les priorités : <strong>d'abord le carré ou le produit des parenthèses, puis le facteur a, puis + β</strong>.</p>
-        <p class="exemple"><strong>Forme canonique</strong> : 2(x − 3)² + 1<br>
-          = 2(x² − 6x + 9) + 1 = 2x² − 12x + 18 + 1 = 2x² − 12x + 19</p>
-        <p class="exemple"><strong>Forme factorisée</strong> : −(x − 1)(x + 4)<br>
-          = −(x² + 4x − x − 4) = −(x² + 3x − 4) = −x² − 3x + 4</p>
-        <p class="piege"><strong>Pièges</strong> : (x − 3)² n'est pas x² − 9 (double produit) ; le facteur a multiplie tous les termes de la parenthèse.</p>`,
-      modele: {
-        valeurs: {
-          canonique: { role: "variante 1", liste: ["a parmi 1, 2, 3, −1, −2 ; α de −5 à 5 ; β de −9 à 9"] },
-          factorisee: { role: "variante 2", liste: ["a parmi 1, 2, −1, −2, 3 ; racines de −6 à 6"] }
-        },
-        calculs: ["développement complet"],
-        trous: { f: "la forme donnée", etape: "l'étape intermédiaire", res: "la forme développée" },
-        enonces: ["Écrire f(x) = {f} sous forme développée réduite."],
-        reponse: "{res}",
-        corrige: "f(x) = {etape} = <strong>{res}</strong>.",
-        variantes: [
-          { nom: "Depuis la forme canonique", cle: "canonique", poids: 4,
-            erreurs: [{ si: "(x − α)² développé en x² − α²", message: "(x − α)² = x² − 2αx + α² : il ne faut pas oublier le double produit." },
-                      { si: "a ne multiplie pas tous les termes", message: "Le facteur a multiplie tous les termes du carré développé." }] },
-          { nom: "Depuis la forme factorisée", cle: "factorisee",
-            erreurs: [{ si: "a oublié", message: "N'oublie pas de multiplier par le facteur a." }] }
-        ]
-      },
-      generer(opts) {
-        opts = opts || {};
-        const t = tirerVariante(this.modele, opts), v = t.V.cle;
-        if (v === "canonique") {
-          const a = choix([1, 2, 3, -1, -2]), al = nz(-5, 5), be = nz(-9, 9);
-          const co = [a * al * al + be, -2 * a * al, a];
-          const carre = poly([al * al, -2 * al, 1]);
-          const etape = (a === 1 ? carre : (a === -1 ? "−" : nombre(a)) + "(" + carre + ")") + (be > 0 ? " + " + be : " − " + (-be));
-          return fabriquer(t.V, opts, { f: canon(a, al, be), etape: etape, res: poly(co) }, {
-            type: "expression", forme: "developpee", reponseFonction: fonctionPoly(co),
-            erreurs: [fonctionPoly([-a * al * al + be, 0, a]), a !== 1 ? fonctionPoly([al * al + be, -2 * al, a]) : null]
-          });
-        }
-        const a = choix([1, 2, -1, -2, 3]);
-        let r1, r2; do { r1 = nz(-6, 6); r2 = nz(-6, 6); } while (r1 === r2);
-        const co = depuisRacines(a, r1, r2), sansA = depuisRacines(1, r1, r2);
-        const etape = a === 1 ? poly(sansA) : (a === -1 ? "−" : nombre(a)) + "(" + poly(sansA) + ")";
-        return fabriquer(t.V, opts, { f: fact(a, r1, r2), etape: etape, res: poly(co) }, {
-          type: "expression", forme: "developpee", reponseFonction: fonctionPoly(co), erreurs: [a !== 1 ? fonctionPoly(sansA) : null]
         });
       }
     }

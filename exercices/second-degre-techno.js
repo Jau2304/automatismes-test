@@ -11,7 +11,7 @@
 const AUTOS_SECOND_DEGRE_TECHNO = (function () {
   const { entier, choix, nombre, melanger } = M;
   const { tirerVariante, fabriquer, rel, poly, termes, fonctionPoly, affine, nz, INF, CF, SVG_CF, F, fracHTML,
-          ensembleSigne, complement, SYMB, substitution, valeursTermes, evalPoly } = OUTILS;
+          ensembleSigne, complement, SYMB, substitution, valeursTermes, evalPoly, signeProduit } = OUTILS;
 
   // Un facteur (x − r), ou x si r = 0
   function facteur(r) { return r === 0 ? "x" : "(" + affine(1, -r) + ")"; }
@@ -35,15 +35,12 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
       '<line x1="2" y1="48" x2="94" y2="48" stroke="#6b7685"/><line x1="48" y1="2" x2="48" y2="94" stroke="#6b7685"/>' +
       '<path d="' + d + '" fill="none" stroke="#1f4e79" stroke-width="2.4"/>' + pts + '</svg>' + legende + '</figure>';
   }
-  // valeur tapée au clavier : « -5/2 », « 3 »
-  function saisieFraction(n, d) { const g = M.pgcd(Math.abs(n), Math.abs(d)) || 1; if (d < 0) { n = -n; d = -d; } n /= g; d /= g; return (n < 0 ? "-" : "") + Math.abs(n) + (d === 1 ? "" : "/" + d); }
-
   return [
 
     /* ---------- 0. Identifier a, b et c ---------- */
     {
       id: "sdt-coefficients",
-      titre: "Identifier a, b et c",
+      titre: "Identifier les coefficients",
       fiche: `
         <p>Une fonction polynôme de degré 2 s'écrit f(x) = <strong>ax² + bx + c</strong>, avec a ≠ 0. Les nombres a, b et c sont ses <strong>coefficients</strong>.</p>
         <div class="formule">a devant x² · b devant x · c le nombre seul</div>
@@ -244,7 +241,7 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
         },
         calculs: ["f(x0) calculé directement"],
         trous: { f: "la forme développée", x0: "le nombre testé", x0Rel: "le même entre parenthèses s'il est négatif", x0c: "son carré", subst: "x remplacé par x0", valeurs: "les termes calculés", r: "f(x0)", conclusion: "la conclusion", rep: "les deux réponses" },
-        enonces: ["Soit f la fonction définie par f(x) = {f}. Calculer f({x0}), puis dire si {x0} est une racine de f."],
+        enonces: ["Soit f la fonction définie par f(x) = {f}. Calculer f({x0}) et dire si {x0} est une racine de f."],
         consigne: "Remplis la case, puis choisis oui ou non.",
         reponse: "{rep}",
         corrige: "f({x0}) = {subst}<br>f({x0}) = {valeurs} = <strong>{r}</strong><br>{conclusion}",
@@ -274,7 +271,7 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
         return fabriquer(t.V, opts, { f: poly(co), x0: n, x0Rel: rel(x0), x0c: String(x0 * x0), subst: substitution(co, x0), valeurs: valeursTermes(co, x0), r: nombre(r),
             conclusion: r === 0 ? "f(" + n + ") = 0, donc " + n + " <strong>est une racine</strong> de f." : "f(" + n + ") ≠ 0, donc " + n + " <strong>n'est pas une racine</strong> de f.",
             rep: "f(" + n + ") = " + nombre(r) + " ; " + (r === 0 ? "oui" : "non") },
-          { type: "etapes", parties: [{ titre: "f(" + n + ")", type: "nombre", reponse: r, erreurs: erreurs, aide: "Reprends le calcul de f(" + n + ") : le carré d'abord, puis les multiplications, puis les additions." }],
+          { type: "etapes", parties: [{ titre: "Valeur de f(" + n + ")", type: "nombre", reponse: r, erreurs: erreurs, aide: "Reprends le calcul de f(" + n + ") : le carré d'abord, puis les multiplications, puis les additions." }],
             titreChoix: n + " est-il une racine de f ?", choix: ["oui", "non"], reponse: r === 0 ? "oui" : "non",
             saisieAttendue: r + "|" + (r === 0 ? "oui" : "non"), erreurs: [r === 0 ? "non" : "oui"] });
       }
@@ -344,37 +341,8 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
           return e;
         };
         if (v === "produit") {
-          // (ax + b)(cx + d), un facteur parfois écrit « d + cx »
-          let a, b, c, d;
-          do { a = choix([-3, -2, -1, 1, 2, 3]); b = entier(-9, 9); c = choix([-3, -2, -1, 1, 2, 3]); d = nz(-9, 9); }
-          while (b * c === a * d || (Math.abs(a) === 1 && Math.abs(c) === 1 && Math.random() < 0.5));
-          const z1 = -b / a, z2 = -d / c, f1 = affine(a, b), f2 = Math.random() < 0.3 ? termes([[d, 0], [c, 1]]) : affine(c, d);
-          const r1 = Math.min(z1, z2), r2 = Math.max(z1, z2), s = Math.sign(a * c);
-          const T = function (n, dd) { return fracHTML(n, dd); }, S = function (n, dd) { return saisieFraction(n, dd); };
-          const zT1 = T(-b, a), zT2 = T(-d, c), petit = z1 < z2;
-          const sg = [s, -s, s].map(sgn);
-          // ligne par ligne : chaque facteur, puis le produit sur chaque intervalle
-          const fs = [[f1, z1, Math.sign(a)], [f2, z2, Math.sign(c)]];
-          const iv = ["]−∞ ; " + (petit ? zT1 : zT2) + "[", "]" + (petit ? zT1 : zT2) + " ; " + (petit ? zT2 : zT1) + "[", "]" + (petit ? zT2 : zT1) + " ; +∞["];
-          const milieu = [r1 - 1, (r1 + r2) / 2, r2 + 1];
-          let lignes = f1 + " = 0 donne x = " + zT1 + " ; " + f2 + " = 0 donne x = " + zT2 + ".<br>";
-          lignes += "Chaque facteur a le signe de son coefficient de x après sa valeur d'annulation, le signe contraire avant.<br>";
-          milieu.forEach(function (x, k) {
-            const s1 = Math.sign(fs[0][2] * (x - fs[0][1])), s2 = Math.sign(fs[1][2] * (x - fs[1][1]));
-            lignes += "Sur " + iv[k] + " : " + f1 + " est " + mot(s1) + ", " + f2 + " est " + mot(s2) + ", donc f(x) est " + mot(s1 * s2) + ".<br>";
-          });
-          const base = { f: "(" + f1 + ")(" + f2 + ")", lignes: lignes, r1: petit ? zT1 : zT2, r2: petit ? zT2 : zT1, signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] };
-          const tx = function (x) { return x === z1 ? zT1 : zT2; };
-          return fabriquer(t.V, opts, base, {
-            type: "etapes", touches: ["/"],
-            parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: errs(r1, r2, "chaque facteur s'annule en la solution de « facteur = 0 »"), aide: "Les valeurs à placer sont les solutions de " + f1 + " = 0 et de " + f2 + " = 0." },
-                      { titre: "", type: "nombre", reponse: r2, erreurs: errs(r2, r1, "chaque facteur s'annule en la solution de « facteur = 0 »"), aide: "Les valeurs à placer sont les solutions de " + f1 + " = 0 et de " + f2 + " = 0." }],
-            tableauTrous: { x: ["−∞", 0, 1, "+∞"], zeros: [false, true, true, false] }, signesAttendus: sg, erreurs: [],
-            erreursSignes: [[sg.map(function (w) { return w === "+" ? "−" : "+"; }).join(""), "Les signes sont inversés : sur chaque intervalle, regarde le signe de chacun des deux facteurs, puis applique la règle des signes."]],
-            aideSignes: "Sur chaque intervalle, cherche le signe de chaque facteur, puis celui du produit (règle des signes).",
-            saisieAttendue: (petit ? S(-b, a) : S(-d, c)) + "|" + (petit ? S(-d, c) : S(-b, a)) + "|" + sg.join(""),
-            tableauCorrige: { type: "signes", x: ["−∞", tx(r1), tx(r2), "+∞"], signes: sg, zeros: [false, true, true, false] }
-          });
+          const P = signeProduit("f(x)");
+          return fabriquer(t.V, opts, P.vals, P.d);
         }
         const a = v === "unitaire" ? 1 : v === "positif" ? choix([2, 3, 5]) : choix([-1, -2, -3]);
         let p, q; do { p = entier(-6, 6); q = entier(-6, 6); } while (p === q);
