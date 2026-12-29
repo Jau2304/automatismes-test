@@ -12,7 +12,7 @@ const CONFIG = {
      À partir de la 1.0 : 1.x pour une nouveauté majeure, 1.x.y pour une version publiée
      intermédiaire, 1.x.y.z pour une version de test.
      Garder les guillemets droits. */
-  VERSION: "0.12.2",
+  VERSION: "0.12.6",
 
   /* ---------- Signalements ----------
      Collez ici, entre les guillemets, le « lien pré-rempli » du formulaire Google
@@ -37,39 +37,28 @@ const CONFIG = {
   /* ---------- Série Révision (temporaire) ----------
      Un bouton sous la série aléatoire, pour les classes listées : 10 questions tirées
      parmi les automatismes donnés (par leur id), sans tenir compte des interrupteurs.
-     - visibleDes (facultatif) : le bouton n'apparaît qu'à partir de ce jour, à minuit,
-       d'après la date du téléphone. Format "AAAA-MM-JJ". Sans cette ligne : visible tout de suite.
-       Dans la version de test, le bouton est toujours visible et la date est rappelée dessus.
+     Pour changer la série : modifier la liste, puis publier une nouvelle version.
      Pour retirer la série d'une classe : effacer son bloc. Pour toutes : REVISION: null. */
   REVISION: {
     titre: "Série Révision",
     "1stmg": {
-      visibleDes: "2027-01-08",
-      automatismes: ["fct-image", "fct-antecedent", "fct-lire-image", "fct-lire-antecedents",
-                     "fct-resoudre-equation", "fct-inequations-signe", "fct-extremums-variations",
+      // contrôle sur les fonctions (semaine 3)
+      automatismes: ["fct-vocabulaire", "fct-image", "fct-antecedent", "fct-point-courbe", "fct-lire-image", "fct-lire-antecedents",
+                     "fct-resoudre-equation", "fct-inequations-signe", "fct-exploiter-signes", "fct-extremums-variations",
                      "aff-coefficients", "aff-coef-directeur", "aff-lire-equation", "aff-ordonnee-origine",
                      "aff-equation-2-points", "aff-coordonnee", "aff-variations", "aff-signe",
-                     "sdt-racines", "sdt-developper", "sdt-verifier", "sdt-signe", "sdt-parabole", "sdt-variations"]
+                     "sdt-coefficients", "sdt-racines", "sdt-developper", "sdt-verifier", "sdt-signe", "sdt-associer-tableau", "sdt-parabole", "sdt-variations"]
     },
     "1spe": {
+      // interro sur les formules de dérivation
       automatismes: ["der-usuelles", "der-polynome", "der-produit", "der-quotient"]
     },
     "2nde": {
-      visibleDes: "2027-01-08",
-      automatismes: ["rep-coordonnees", "rep-milieu", "rep-distance", "rep-triangle", "rep-quadrilatere", "rep-parallelogramme",
-                     "fct-image", "fct-antecedent", "fct-lire-image", "fct-lire-antecedents",
-                     "fct-resoudre-equation", "fct-inequations-signe", "fct-extremums-variations"]
+      // petite interro de fin de semaine 2 : repérage, et quelques équations et inéquations
+      automatismes: ["rep-coordonnees", "rep-milieu", "rep-extremite", "rep-parallelogramme", "rep-distance",
+                     "rep-triangle", "rep-alignement", "rep-cercle", "rep-quadrilatere",
+                     "lit-produit-nul", "eq-quotient-nul", "eq-quotients", "lit-inequations"]
     }
-  },
-
-  /* ---------- Entrée d'un thème dans la série aléatoire ----------
-     Pour un thème pas encore vu en classe : il est ouvert (série sur le thème, fiches), mais
-     ses questions ne tombent dans la Série aléatoire qu'à partir de ce jour (format "AAAA-MM-JJ",
-     date du téléphone). Par classe, puis par id de thème (voir classes.js).
-     Sans effet dans la version de test, où la date est seulement rappelée. Effacer une ligne : pas de date. */
-  ALEATOIRE_DES: {
-    "1stmg": { "second-degre": "2027-01-11" },
-    "2nde": { "fonctions": "2027-01-11" }
   },
 
   NOUVEAUTES: [

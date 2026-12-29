@@ -256,7 +256,7 @@ const AUTOS_ALGEBRE = (function () {
           3 + <span class="frac"><span>2</span><span>x</span></span> = <span class="frac"><span>3x</span><span>x</span></span> + <span class="frac"><span>2</span><span>x</span></span> = <span class="frac"><span>3x + 2</span><span>x</span></span><br>
           <span class="frac"><span>1</span><span>x</span></span> + <span class="frac"><span>2</span><span>x + 1</span></span> = <span class="frac"><span>(x + 1) + 2x</span><span>x(x + 1)</span></span> = <span class="frac"><span>3x + 1</span><span>x(x + 1)</span></span></p>
         <p class="calcul"><strong>Au clavier</strong><br>
-          Mets le numérateur et le dénominateur entre parenthèses : (3x+2)/x, (3x+1)/(x(x+1)).</p>
+          Touche fraction : on remplit la case du haut, puis on touche celle du bas.</p>
         <p class="piege"><strong>Piège</strong> : quand on soustrait une fraction, le signe − porte sur tout son numérateur.</p>`,
       modele: {
         valeurs: {
@@ -832,65 +832,170 @@ const AUTOS_ALGEBRE = (function () {
     /* ---------- 8. Mise en équation ---------- */
     {
       id: "eq-mise-en-equation",
-      titre: "Modéliser par une équation",
+      titre: "Mise en équation",
       fiche: `
-        <p>Méthode en 4 étapes :</p>
-        <p class="exemple">1. <strong>Choisir l'inconnue</strong> x (ce qu'on cherche) ;<br>
-          2. <strong>Traduire</strong> l'énoncé par une équation (ou une inéquation) ;<br>
-          3. <strong>Résoudre</strong> ;<br>
-          4. <strong>Répondre</strong> à la question (et vérifier que la réponse a du sens).</p>
-        <p class="exemple"><strong>Exemple</strong> : la somme de trois entiers consécutifs vaut 63. Le plus petit est x : x + (x + 1) + (x + 2) = 63, donc 3x + 3 = 63, x = 20.</p>
-        <p class="piege"><strong>Piège</strong> : pour « à partir de combien… », la réponse est un entier : on prend le premier entier qui convient.</p>`,
+        <p>Pour résoudre un problème avec une équation :</p>
+        <p class="exemple">1. on choisit l'inconnue x (ce qu'on cherche) ;<br>
+          2. on traduit l'énoncé par une équation ;<br>
+          3. on résout l'équation ;<br>
+          4. on répond à la question posée, avec une phrase et les unités.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : la somme de trois entiers consécutifs vaut 63. Quel est le plus petit ?<br>
+          On note x le plus petit entier : les deux autres sont x + 1 et x + 2.<br>
+          x + (x + 1) + (x + 2) = 63<br>
+          3x + 3 = 63 &nbsp;(on réduit le membre de gauche)<br>
+          3x = 60 &nbsp;(on soustrait 3 aux deux membres)<br>
+          x = 20 &nbsp;(on divise les deux membres par 3)<br>
+          Le plus petit des trois entiers est 20.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : on achète 4 cahiers identiques et un stylo à 3 € ; on paie 19 €. Quel est le prix d'un cahier ?<br>
+          On note x le prix d'un cahier, en euros.<br>
+          4x + 3 = 19<br>
+          4x = 16 &nbsp;(on soustrait 3 aux deux membres)<br>
+          x = 4 &nbsp;(on divise les deux membres par 4)<br>
+          Un cahier coûte 4 €.</div>
+        <div class="calcul"><strong>Vérifier sa solution</strong><br>
+          On reprend l'énoncé avec la valeur trouvée : 4 × 4 + 3 = 19 €. C'est bien le prix payé.</div>`,
       modele: {
         valeurs: {
-          problemes: { role: "les situations", liste: ["entiers consécutifs", "âges (un âge est k fois l'autre)", "prix (achats identiques + un article)", "rectangle (longueur = largeur + d, périmètre donné)", "variante 2 : comparaison de deux tarifs (inéquation)"] }
+          problemes: { role: "les situations", liste: ["une variante par situation : entiers consécutifs, âges, prix, rectangle, nombre mystère, partage", "les données sont construites à partir de la solution (entière)"] }
         },
-        calculs: ["les données sont construites à partir de la solution"],
-        trous: { enonce: "le problème", eq: "l'équation", resol: "la résolution", r: "la réponse" },
+        calculs: ["une équation du premier degré à solution entière"],
+        trous: { enonce: "le problème", inconnue: "l'inconnue", lignes: "la mise en équation et sa résolution", phrase: "la réponse rédigée", r: "la réponse" },
         enonces: ["{enonce}"],
         reponse: "{r}",
         consigne: "Donne seulement le nombre.",
-        corrige: "On note x {inconnue}. {eq}, donc {resol}. Réponse : <strong>{r}</strong>.",
-        erreurs: [{ si: "mauvaise inconnue (la réponse à une autre question)", message: "Relis la question : on cherche {inconnue}." }],
+        corrige: "On note x {inconnue}.<br>{lignes}{phrase}",
+        erreurs: [{ si: "la réponse à une autre question", message: "Relis la question : on cherche {inconnue}." }],
         variantes: [
-          { nom: "Équation", cle: "equation", poids: 4 },
-          { nom: "Inéquation (comparer deux tarifs)", cle: "inequation",
-            erreurs: [{ si: "valeur non entière ou entier précédent", message: "On cherche un nombre entier : le premier entier qui vérifie l'inéquation." }] }
+          { nom: "Entiers consécutifs", cle: "consecutifs" },
+          { nom: "Âges", cle: "ages" },
+          { nom: "Prix", cle: "prix" },
+          { nom: "Périmètre d'un rectangle", cle: "rectangle" },
+          { nom: "Nombre mystère", cle: "nombre" },
+          { nom: "Partage d'une somme", cle: "partage" }
         ]
       },
       generer(opts) {
         opts = opts || {};
-        const t = tirerVariante(this.modele, opts), v = t.V.cle;
-        if (v === "inequation") {
-          let f, p1, p2, n;
-          do { f = choix([10, 12, 15, 20, 24, 30]); p1 = entier(1, 4); p2 = p1 + entier(2, 5); n = Math.floor(f / (p2 - p1)) + 1; } while (n < 2);
-          const borne = f / (p2 - p1);
-          return fabriquer(t.V, opts, {
-            enonce: "Une salle de sport propose deux tarifs : tarif A, " + p2 + " € la séance ; tarif B, un abonnement de " + f + " € puis " + p1 + " € la séance. À partir de combien de séances le tarif B est-il strictement plus avantageux ?",
-            inconnue: "le nombre de séances", eq: "Le tarif B est plus avantageux si " + f + " + " + p1 + "x &lt; " + p2 + "x", resol: (p2 - p1) + "x &gt; " + f + ", soit x &gt; " + nombre(arrondi(borne, 2)) + (Number.isInteger(borne) ? " (strictement)" : ""), r: String(n)
-          }, { type: "nombre", reponse: n, erreurs: [n - 1] });
-        }
-        const cas = choix(["consecutifs", "ages", "prix", "rectangle"]);
-        let enonce, inconnue, eq, resol, r, autre = null;
+        const t = tirerVariante(this.modele, opts), cas = t.V.cle;
+        const op = function (txt) { return " &nbsp;(" + txt + ")<br>"; };
+        let enonce, inconnue, lignes, phrase, r, autre = null;
         if (cas === "consecutifs") {
           r = entier(5, 60); const S = 3 * r + 3;
           enonce = "La somme de trois entiers consécutifs est égale à " + S + ". Quel est le plus petit de ces trois entiers ?";
-          inconnue = "le plus petit des trois entiers"; eq = "x + (x + 1) + (x + 2) = " + S; resol = "3x + 3 = " + S + " et x = " + r; autre = r + 1;
+          inconnue = "le plus petit des trois entiers ; les deux autres sont x + 1 et x + 2";
+          lignes = "x + (x + 1) + (x + 2) = " + S + "<br>3x + 3 = " + S + op("on réduit le membre de gauche") + "3x = " + (S - 3) + op("on soustrait 3 aux deux membres") + "x = " + r + op("on divise les deux membres par 3");
+          phrase = "Le plus petit des trois entiers est <strong>" + r + "</strong>."; autre = r + 1; inconnue = inconnue;
         } else if (cas === "ages") {
           const k = entier(2, 4); r = entier(4, 14); const S = (k + 1) * r;
           enonce = "Léa a " + k + " fois l'âge de son frère Tom. À eux deux, ils ont " + S + " ans. Quel est l'âge de Tom ?";
-          inconnue = "l'âge de Tom"; eq = "x + " + k + "x = " + S; resol = (k + 1) + "x = " + S + " et x = " + r; autre = k * r;
+          inconnue = "l'âge de Tom ; Léa a alors " + k + "x ans";
+          lignes = "x + " + k + "x = " + S + "<br>" + (k + 1) + "x = " + S + op("on réduit le membre de gauche") + "x = " + r + op("on divise les deux membres par " + (k + 1));
+          phrase = "Tom a <strong>" + r + " ans</strong>."; autre = k * r;
         } else if (cas === "prix") {
           const n = entier(3, 8), p = entier(2, 9); r = p; const st = entier(1, 5), T = n * p + st;
           enonce = "On achète " + n + " cahiers identiques et un stylo à " + st + " €. On paie " + T + " € en tout. Quel est le prix d'un cahier, en euros ?";
-          inconnue = "le prix d'un cahier"; eq = n + "x + " + st + " = " + T; resol = n + "x = " + (T - st) + " et x = " + r; autre = T - st;
-        } else {
+          inconnue = "le prix d'un cahier, en euros";
+          lignes = n + "x + " + st + " = " + T + "<br>" + n + "x = " + (T - st) + op("on soustrait " + st + " aux deux membres") + "x = " + r + op("on divise les deux membres par " + n);
+          phrase = "Un cahier coûte <strong>" + r + " €</strong>."; autre = T - st;
+        } else if (cas === "rectangle") {
           const l = entier(2, 15), d = entier(1, 8), P = 2 * (2 * l + d); r = l;
           enonce = "Un rectangle a une longueur qui dépasse sa largeur de " + d + " cm, et son périmètre est " + P + " cm. Quelle est sa largeur, en cm ?";
-          inconnue = "la largeur"; eq = "2(x + x + " + d + ") = " + P; resol = "4x + " + 2 * d + " = " + P + " et x = " + r; autre = l + d;
+          inconnue = "la largeur, en cm ; la longueur est alors x + " + d;
+          lignes = "2(x + x + " + d + ") = " + P + "<br>4x + " + 2 * d + " = " + P + op("on développe et on réduit") + "4x = " + (P - 2 * d) + op("on soustrait " + 2 * d + " aux deux membres") + "x = " + r + op("on divise les deux membres par 4");
+          phrase = "La largeur est <strong>" + r + " cm</strong>."; autre = l + d;
+        } else if (cas === "nombre") {
+          const k = entier(2, 5), b = entier(2, 12); r = entier(2, 15); const plus = Math.random() < 0.5, S = k * r + (plus ? b : -b);
+          if (S <= 0) return this.generer(opts);
+          const mot = ["", "", "double", "triple", "quadruple", "quintuple"][k];
+          enonce = "Le " + mot + " d'un nombre, " + (plus ? "augmenté" : "diminué") + " de " + b + ", est égal à " + S + ". Quel est ce nombre ?";
+          inconnue = "le nombre cherché";
+          lignes = k + "x " + (plus ? "+ " : "− ") + b + " = " + S + "<br>" + k + "x = " + (plus ? S - b : S + b) + op("on " + (plus ? "soustrait " : "ajoute ") + b + " aux deux membres") + "x = " + r + op("on divise les deux membres par " + k);
+          phrase = "Le nombre cherché est <strong>" + r + "</strong>."; autre = k * r;
+        } else {
+          const d = entier(2, 20); r = entier(5, 40); const S = 2 * r + d;
+          enonce = "Paul et Léo se partagent " + S + " €. Paul reçoit " + d + " € de plus que Léo. Combien reçoit Léo, en euros ?";
+          inconnue = "la part de Léo, en euros ; Paul reçoit alors x + " + d;
+          lignes = "x + (x + " + d + ") = " + S + "<br>2x + " + d + " = " + S + op("on réduit le membre de gauche") + "2x = " + (S - d) + op("on soustrait " + d + " aux deux membres") + "x = " + r + op("on divise les deux membres par 2");
+          phrase = "Léo reçoit <strong>" + r + " €</strong>."; autre = r + d;
         }
-        return fabriquer(t.V, opts, { enonce: enonce, inconnue: inconnue, eq: eq, resol: resol, r: String(r) }, { type: "nombre", reponse: r, erreurs: [autre] });
+        return fabriquer(t.V, opts, { enonce: enonce, inconnue: inconnue, lignes: lignes, phrase: phrase, r: String(r) }, { type: "nombre", reponse: r, erreurs: [autre] });
       }
+    },
+
+    /* ---------- Mise en inéquation ---------- */
+    {
+      id: "eq-modeliser-inequation",
+      titre: "Mise en inéquation",
+      fiche: `
+        <p>Les mots « au moins », « au plus », « plus avantageux », « ne pas dépasser » se traduisent par une <strong>inéquation</strong>. On la résout comme une équation, en changeant le sens de l'inégalité si on multiplie ou divise les deux membres par un nombre négatif.</p>
+        <p>La question porte souvent sur un nombre entier (de séances, de tours, une note) : on cherche alors le plus petit ou le plus grand <strong>entier</strong> qui vérifie l'inéquation.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : tarif A, 8 € la séance ; tarif B, 30 € d'abonnement puis 5 € la séance. À partir de combien de séances le tarif B est-il strictement plus avantageux ?<br>
+          On note x le nombre de séances.<br>
+          30 + 5x &lt; 8x<br>
+          30 &lt; 3x &nbsp;(on soustrait 5x aux deux membres)<br>
+          10 &lt; x &nbsp;(on divise les deux membres par 3)<br>
+          Le tarif B est plus avantageux à partir de 11 séances.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : avec 50 €, on paie une entrée de 14 €, puis 4 € par tour de manège. Combien de tours au maximum ?<br>
+          On note x le nombre de tours.<br>
+          14 + 4x ≤ 50<br>
+          4x ≤ 36 &nbsp;(on soustrait 14 aux deux membres)<br>
+          x ≤ 9 &nbsp;(on divise les deux membres par 4)<br>
+          On peut faire au plus 9 tours.</div>`,
+      modele: {
+        valeurs: {
+          situations: { role: "les situations", liste: ["deux tarifs à comparer", "un budget à ne pas dépasser", "une note minimale pour une moyenne"] }
+        },
+        calculs: ["une inéquation du premier degré, puis le premier ou le dernier entier qui convient"],
+        trous: { enonce: "le problème", inconnue: "l'inconnue", lignes: "la mise en inéquation et sa résolution", phrase: "la réponse rédigée", r: "la réponse" },
+        enonces: ["{enonce}"],
+        reponse: "{r}",
+        consigne: "Donne seulement le nombre (entier).",
+        corrige: "On note x {inconnue}.<br>{lignes}{phrase}",
+        erreurs: [{ si: "l'entier voisin", message: "On cherche un nombre entier : vérifie s'il faut prendre l'entier juste avant ou juste après la borne (inégalité stricte ou large)." }],
+        variantes: [
+          { nom: "Comparer deux tarifs", cle: "tarifs", poids: 2 },
+          { nom: "Budget à ne pas dépasser", cle: "budget", poids: 2 },
+          { nom: "Note minimale", cle: "moyenne" }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), cas = t.V.cle;
+        const op = function (txt) { return " &nbsp;(" + txt + ")<br>"; };
+        let enonce, inconnue, lignes, phrase, r, voisin;
+        if (cas === "tarifs") {
+          let f, p1, p2, borne;
+          do { f = choix([10, 12, 15, 20, 24, 30, 36]); p1 = entier(2, 6); p2 = p1 + entier(2, 5); borne = f / (p2 - p1); } while (borne < 2);
+          r = Math.floor(borne) + 1; voisin = r - 1;
+          const lieu = choix([["Une salle de sport", "séance"], ["Une piscine", "entrée"], ["Un cinéma", "séance"]]);
+          enonce = lieu[0] + " propose deux tarifs : tarif A, " + p2 + " € la " + lieu[1] + " ; tarif B, un abonnement de " + f + " € puis " + p1 + " € la " + lieu[1] + ". À partir de combien de " + lieu[1] + "s le tarif B est-il strictement plus avantageux ?";
+          inconnue = "le nombre de " + lieu[1] + "s";
+          lignes = f + " + " + p1 + "x &lt; " + p2 + "x<br>" + f + " &lt; " + (p2 - p1) + "x" + op("on soustrait " + p1 + "x aux deux membres") +
+            (Number.isInteger(borne) ? borne + " &lt; x" : M.nombre(M.arrondi(borne, 2)).replace(/^/, "") + "… &lt; x") + op("on divise les deux membres par " + (p2 - p1));
+          phrase = "Le premier entier qui convient est " + r + " : le tarif B est plus avantageux à partir de <strong>" + r + "</strong> " + lieu[1] + "s.";
+          if (!Number.isInteger(borne)) lignes = lignes.replace(M.nombre(M.arrondi(borne, 2)) + "…", F(f, p2 - p1) + " ≈ " + M.nombre(M.arrondi(borne, 2)));
+        } else if (cas === "budget") {
+          let B, E, p, borne;
+          do { B = choix([30, 40, 50, 60, 80, 100]); E = entier(5, 20); p = entier(2, 7); borne = (B - E) / p; } while (borne < 2);
+          r = Math.floor(borne); voisin = r + 1;
+          const c = choix([["une fête foraine", "une entrée de", "par tour de manège", "tours"], ["un bowling", "la location des chaussures,", "par partie", "parties"], ["une borne d'arcade", "une carte de", "par crédit de jeu", "crédits"]]);
+          enonce = "Avec " + B + " €, Inès va à " + c[0] + " : elle paie " + c[1] + " " + E + " €, puis " + p + " € " + c[2] + ". Combien de " + c[3] + " peut-elle payer au maximum ?";
+          inconnue = "le nombre de " + c[3];
+          lignes = E + " + " + p + "x ≤ " + B + "<br>" + p + "x ≤ " + (B - E) + op("on soustrait " + E + " aux deux membres") +
+            "x ≤ " + (Number.isInteger(borne) ? borne : F(B - E, p) + " ≈ " + M.nombre(M.arrondi(borne, 2))) + op("on divise les deux membres par " + p);
+          phrase = "Le plus grand entier qui convient est " + r + " : elle peut payer au plus <strong>" + r + "</strong> " + c[3] + ".";
+        } else {
+          let n1, n2, cible;
+          do { n1 = entier(5, 15); n2 = entier(5, 15); cible = choix([10, 11, 12]); r = 3 * cible - n1 - n2; } while (r < 6 || r > 20);
+          voisin = r - 1;
+          enonce = "Sam a obtenu " + n1 + " et " + n2 + " à ses deux premiers contrôles. Quelle note doit-il avoir au moins au troisième pour que sa moyenne des trois notes soit au moins " + cible + " ?";
+          inconnue = "la note du troisième contrôle";
+          lignes = F(n1 + " + " + n2 + " + x", 3) + " ≥ " + cible + "<br>" + (n1 + n2) + " + x ≥ " + 3 * cible + op("on multiplie les deux membres par 3") + "x ≥ " + r + op("on soustrait " + (n1 + n2) + " aux deux membres");
+          phrase = "Il doit avoir au moins <strong>" + r + "</strong>.";
+        }
+        return fabriquer(t.V, opts, { enonce: enonce, inconnue: inconnue, lignes: lignes, phrase: phrase, r: String(r) }, { type: "nombre", reponse: r, erreurs: [voisin] });
+      }
+
     }
   ];
 })();

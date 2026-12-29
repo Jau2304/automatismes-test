@@ -7,7 +7,7 @@
    ============================================================ */
 
 const AUTOS_FONCTIONS = (function () {
-  const { entier, choix, nombre, arrondi, cap } = M;
+  const { entier, choix, nombre, arrondi, cap, melanger } = M;
   const { tirerVariante, fabriquer, fracTexte, fracHTML, rel, poly, affine, nz, CF, CG, SVG_CG, INF, intervalleTexte,
           courbeAleatoire, antecedentsNoeuds, toucheSansTraverser, ensembleSigne, signesCourbe, complement, SYMB,
           partiesMonotones, texteSolutions, INTRO_COURBE, graphiqueCourbe, substitution, valeursTermes, evalPoly } = OUTILS;
@@ -21,6 +21,75 @@ const AUTOS_FONCTIONS = (function () {
   const TROU_INTRO = "« On a tracé ci-dessous la courbe C<sub>f</sub> d'une fonction f définie sur [a ; b]. »";
 
   return [
+
+    /* ---------- 0. Image, antécédent, courbe : le vocabulaire ---------- */
+    {
+      id: "fct-vocabulaire",
+      titre: "Image, antécédent : traduire",
+      fiche: `
+        <p>Une même information sur une fonction f peut s'écrire de plusieurs façons. Si f(3) = −1 :</p>
+        <p class="exemple">· −1 est l'<strong>image</strong> de 3 par f (ou : 3 a pour image −1) ;<br>
+          · 3 est un <strong>antécédent</strong> de −1 par f ;<br>
+          · le point de coordonnées (3 ; −1) est sur la <strong>courbe</strong> de f ;<br>
+          · 3 est une <strong>solution</strong> de l'équation f(x) = −1.</p>
+        <p>Pour ne pas se tromper, on repère le nombre de départ (celui qu'on met dans f, l'abscisse) et le nombre d'arrivée (le résultat, l'ordonnée). L'image est toujours le nombre d'arrivée ; l'antécédent, le nombre de départ.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : « 5 a pour image 0 par g ».<br>
+          Le départ est 5, l'arrivée est 0.<br>
+          On écrit g(5) = 0 : 5 est un antécédent de 0, et le point (5 ; 0) est sur la courbe de g.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : « −3 est une solution de f(x) = −2 ».<br>
+          Le départ est −3 (la valeur de x), l'arrivée est −2.<br>
+          On écrit f(−3) = −2 : −2 est l'image de −3.</div>`,
+      modele: {
+        valeurs: {
+          nombres: { role: "le départ a et l'arrivée b", liste: ["entiers de −9 à 9, différents"] },
+          phrases: { role: "les phrases proposées", liste: ["quatre phrases parmi : f(a) = b, image, « a pour image », antécédent, point de la courbe, solution d'équation", "les fausses échangent a et b ; une à trois phrases justes"] }
+        },
+        calculs: ["aucun : on repère le départ et l'arrivée"],
+        trous: { info: "l'information donnée", a: "le départ", b: "l'arrivée", egalite: "l'égalité f(a) = b", justes: "les phrases justes" },
+        enonces: ["On sait que {info}. Coche toutes les phrases qui disent la même chose."],
+        consigne: "Plusieurs réponses peuvent être justes.",
+        reponse: "{justes}",
+        corrige: "Le départ est {a}, l'arrivée est {b} : l'information s'écrit {egalite}.<br>Les phrases justes sont : <strong>{justes}</strong>.",
+        variantes: [
+          { nom: "Information donnée par une égalité", cle: "egalite" },
+          { nom: "Information donnée par une image", cle: "image" },
+          { nom: "Information donnée par un antécédent", cle: "antecedent" },
+          { nom: "Information donnée par un point de la courbe", cle: "courbe" },
+          { nom: "Information donnée par une équation", cle: "equation" }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        let a, b; do { a = entier(-9, 9); b = entier(-9, 9); } while (a === b);
+        const n = nombre, f = choix(["f", "g", "h"]);
+        const formes = {
+          egalite: function (x, y) { return f + "(" + n(x) + ") = " + n(y); },
+          image: function (x, y) { return n(y) + " est l'image de " + n(x) + " par " + f; },
+          apourimage: function (x, y) { return n(x) + " a pour image " + n(y) + " par " + f; },
+          antecedent: function (x, y) { return n(x) + " est un antécédent de " + n(y) + " par " + f; },
+          courbe: function (x, y) { return "le point (" + n(x) + " ; " + n(y) + ") est sur la courbe de " + f; },
+          equation: function (x, y) { return n(x) + " est une solution de l'équation " + f + "(x) = " + n(y); }
+        };
+        const cle = v === "image" ? choix(["image", "apourimage"]) : v;
+        const info = "« " + formes[cle](a, b) + " »";
+        const autres = Object.keys(formes).filter(function (k) { return k !== cle && !(cle === "image" && k === "apourimage") && !(cle === "apourimage" && k === "image"); });
+        const nbJustes = choix([1, 2, 2, 3]);
+        // majuscule en début de phrase, sauf devant le nom de la fonction (h(0) = 7)
+        const maj = function (p) { return /^le /.test(p) ? cap(p) : p; };
+        const justes = melanger(autres).slice(0, nbJustes).map(function (k) { return maj(formes[k](a, b)); });
+        const fausses = melanger(Object.keys(formes)).slice(0, 4 - nbJustes).map(function (k) { return maj(formes[k](b, a)); });
+        const liste = melanger(justes.concat(fausses));
+        const repTxt = liste.filter(function (c) { return justes.indexOf(c) >= 0; });
+        const q = fabriquer(Object.assign({}, t.V, { erreurs: [] }), opts,
+          { info: info, a: n(a), b: n(b), egalite: f + "(" + n(a) + ") = " + n(b), justes: repTxt.map(function (c) { return "« " + c + " »"; }).join(", ") },
+          { type: "etapes", parties: [], choix: liste, multi: true, reponse: repTxt.join("+"), saisieAttendue: repTxt.join("+") });
+        // messages : une fausse cochée, puis une juste oubliée
+        q.erreurs = fausses.map(function (c) { return ["+" + c, "« " + c + " » échange le départ et l'arrivée : le départ est " + n(a) + ", l'arrivée est " + n(b) + "."]; })
+          .concat(justes.map(function (c) { return ["-" + c, "« " + c + " » dit aussi la même chose : " + f + "(" + n(a) + ") = " + n(b) + "."]; }));
+        return q;
+      }
+    },
 
     /* ---------- 1. Calculer une image ---------- */
     {
@@ -138,6 +207,135 @@ const AUTOS_FONCTIONS = (function () {
           a: nombre(a), aRel: rel(a), s: fracTexte(k - b, a), sHTML: fracHTML(k - b, a),
           verif: Number.isInteger(s) ? "f(" + nombre(s) + ") = " + nombre(a) + " × " + rel(s) + (b > 0 ? " + " + b : " − " + (-b)) + " = " + nombre(k) : ""
         }, { type: "fraction", reponse: s, erreurs: [a * k + b, arrondi((k + b) / a)] });
+      }
+    },
+
+    /* ---------- 2 bis. Un point est-il sur la courbe ? ---------- */
+    {
+      id: "fct-point-courbe",
+      titre: "Un point est-il sur la courbe ?",
+      fiche: `
+        <div class="formule">Le point A(a ; b) appartient à la courbe de f lorsque f(a) = b</div>
+        <p>On calcule l'image de l'abscisse du point avec la formule, puis on compare le résultat à l'ordonnée du point.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f(x) = x² − 2x − 3 ; le point A(5 ; 12) est-il sur C<sub>f</sub> ?<br>
+          f(5) = 5² − 2 × 5 − 3<br>
+          f(5) = 25 − 10 − 3 = 12<br>
+          f(5) = 12, l'ordonnée de A : A appartient à C<sub>f</sub>.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : même fonction ; le point B(−3 ; 10) est-il sur C<sub>f</sub> ?<br>
+          f(−3) = (−3)² − 2 × (−3) − 3<br>
+          f(−3) = 9 + 6 − 3 = 12<br>
+          f(−3) = 12 ≠ 10 : B n'appartient pas à C<sub>f</sub>.</div>`,
+      modele: {
+        valeurs: {
+          f: { role: "la fonction", liste: ["variante 1 : affine, a et b de −6 à 6", "variante 2 : ax² + bx + c, coefficients de −5 à 5", "variante 3 : (ax + b)/(x + c), valeur entière au point testé"] },
+          point: { role: "le point", liste: ["abscisse entière de −5 à 5", "sur la courbe une fois sur deux ; sinon ordonnée décalée de 1 à 3, ou coordonnées échangées"] }
+        },
+        calculs: ["f(a), comparé à l'ordonnée du point"],
+        trous: { f: "l'expression de f", P: "le point", a: "son abscisse", b: "son ordonnée", lignes: "le calcul de f(a)", r: "f(a)", conclusion: "la conclusion", tout: "les réponses attendues" },
+        enonces: ["Soit f la fonction définie par f(x) = {f}. Calculer f({a}), puis dire si le point {P} appartient à la courbe C<sub>f</sub>."],
+        consigne: "Remplis la case, puis choisis oui ou non.",
+        reponse: "{tout}",
+        corrige: "{lignes}{conclusion}",
+        erreurs: [{ si: "bon calcul, mauvaise conclusion", message: "Ton calcul est juste. Le point est sur la courbe quand f(a) est égal à son ordonnée, et seulement dans ce cas." }],
+        variantes: [
+          { nom: "Fonction affine", cle: "affine", poids: 2 },
+          { nom: "Second degré", cle: "carre", poids: 3 },
+          { nom: "Quotient", cle: "quotient" }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle, oui = Math.random() < 0.5;
+        for (;;) {
+          const a = entier(-5, 5);
+          let fT, r, lignes;
+          if (v === "quotient") {
+            const p = nz(-4, 4), q = entier(-6, 6), c = nz(-5, 5);
+            if (a + c === 0 || (p * a + q) % (a + c) !== 0) continue;
+            r = (p * a + q) / (a + c);
+            const num = affine(p, q), den = affine(1, c);
+            fT = '<span class="frac"><span>' + num + '</span><span>' + den + '</span></span>';
+            lignes = "f(" + nombre(a) + ") = " + '<span class="frac"><span>' + (p === 1 ? "" : p === -1 ? "−" : nombre(p) + " × ") + rel(a) + (q ? (q < 0 ? " − " : " + ") + Math.abs(q) : "") + '</span><span>' + nombre(a) + (c < 0 ? " − " : " + ") + Math.abs(c) + '</span></span>' +
+              " = " + '<span class="frac"><span>' + nombre(p * a + q) + '</span><span>' + nombre(a + c) + '</span></span>' + " = " + nombre(r) + "<br>";
+          } else {
+            const co = v === "affine" ? [nz(-6, 6), nz(-6, 6)] : [entier(-5, 5), entier(-5, 5), nz(-3, 3)];
+            fT = poly(co); r = evalPoly(co, a);
+            if (Math.abs(r) > 60) continue;
+            lignes = "f(" + nombre(a) + ") = " + substitution(co, a) + "<br>f(" + nombre(a) + ") = " + valeursTermes(co, a) + " = " + nombre(r) + "<br>";
+          }
+          let b = r;
+          if (!oui) b = a !== r && Math.random() < 0.25 ? a : r + choix([-3, -2, -1, 1, 2, 3]);
+          if (!oui && b === r) continue;
+          const P = "A(" + nombre(a) + "\u00a0;\u00a0" + nombre(b) + ")", rep = oui ? "oui" : "non";
+          const conclusion = oui ? "f(" + nombre(a) + ") = " + nombre(r) + ", l'ordonnée de A : A <strong>appartient</strong> à C<sub>f</sub>."
+            : "f(" + nombre(a) + ") = " + nombre(r) + " ≠ " + nombre(b) + " : A <strong>n'appartient pas</strong> à C<sub>f</sub>.";
+          const err = r !== b ? [[b, "Tu as donné l'ordonnée du point. Il faut calculer f(" + nombre(a) + ") avec la formule."]] : [];
+          if (a < 0 && v !== "quotient") err.push([-r, "Attention aux signes quand x est négatif : mets-le entre parenthèses."]);
+          return fabriquer(t.V, opts, { f: fT, P: P, a: nombre(a), b: nombre(b), lignes: lignes, r: nombre(r), conclusion: conclusion, tout: "f(" + nombre(a) + ") = " + nombre(r) + " ; " + rep },
+            { type: "etapes", parties: [{ titre: "f(" + nombre(a) + ")", type: "nombre", reponse: r, erreurs: err.filter(function (e) { return e[0] !== r; }), aide: "Remplace x par " + nombre(a) + " dans la formule, entre parenthèses s'il est négatif." }],
+              titreChoix: "A appartient-il à la courbe ?", choix: ["oui", "non"], reponse: rep, erreurs: [oui ? "non" : "oui"], saisieAttendue: r + "|" + rep });
+        }
+      }
+    },
+
+    /* ---------- 2 ter. Ensemble de définition ---------- */
+    {
+      id: "fct-definition",
+      titre: "Ensemble de définition",
+      fiche: `
+        <p>L'<strong>ensemble de définition</strong> d'une fonction f est l'ensemble des nombres x qui ont une image par f.</p>
+        <p class="exemple">· Sur une courbe, il se lit sur l'axe des abscisses : de l'abscisse du point le plus à gauche à celle du point le plus à droite.<br>
+          · Pour un quotient, une <strong>valeur interdite</strong> est un nombre qui annule le dénominateur : il n'a pas d'image, car on ne divise pas par 0.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : la courbe de f va du point (−3 ; 1) au point (5 ; −2).<br>
+          Les abscisses vont de −3 à 5, extrémités comprises.<br>
+          f est définie sur [−3 ; 5].</div>
+        <div class="exemple"><strong>Exemple 2</strong> : g(x) = <span class="frac"><span>x + 4</span><span>x − 2</span></span><br>
+          x − 2 = 0<br>
+          x = 2 &nbsp;(on ajoute 2 aux deux membres)<br>
+          2 est la valeur interdite : g est définie sur ℝ privé de 2.</div>`,
+      modele: {
+        valeurs: {
+          courbe: COURBE,
+          quotient: { role: "variante 2 : le quotient", liste: ["(ax + b)/(cx + d), c de 1 à 3, valeur interdite entière ou fractionnaire"] }
+        },
+        calculs: ["lecture des abscisses extrêmes, ou résolution de « dénominateur = 0 »"],
+        trous: { lignes: "le raisonnement", sol: "la réponse", g: "le quotient" },
+        reponse: "{sol}",
+        variantes: [
+          { nom: "Lire l'ensemble de définition sur une courbe", cle: "lecture", poids: 2,
+            enonces: ["On a tracé ci-dessous la courbe " + CF + " d'une fonction f. Quel est son ensemble de définition ?"],
+            consigne: "Réponds par un intervalle, par exemple [−2 ; 3].",
+            corrige: "{lignes}f est définie sur <strong>{sol}</strong>.",
+            erreurs: [{ si: "ordonnées lues au lieu des abscisses", message: "L'ensemble de définition se lit sur l'axe des abscisses (horizontal) : ce sont les valeurs de x." }] },
+          { nom: "Valeur interdite d'un quotient", cle: "interdite", poids: 2,
+            enonces: ["Soit g la fonction définie par g(x) = {g}. Quelle est la valeur interdite ?"],
+            consigne: "Donne la valeur (une fraction si besoin).",
+            corrige: "{lignes}La valeur interdite est <strong>{sol}</strong>.",
+            erreurs: [{ si: "le numérateur annulé", message: "C'est le dénominateur qui ne doit pas être nul (on ne divise pas par 0), pas le numérateur." },
+                      { si: "erreur de signe", message: "Attention au signe : résous l'équation « dénominateur = 0 »." }] }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        if (v === "lecture") {
+          const noeuds = nouvelleCourbe(), a = noeuds[0], b = noeuds[noeuds.length - 1];
+          const ys = noeuds.map(function (p) { return p[1]; }), mi = Math.min.apply(null, ys), ma = Math.max.apply(null, ys);
+          return fabriquer(t.V, opts, { sol: intervalleTexte(a[0], b[0]),
+              lignes: "La courbe va du point (" + nombre(a[0]) + " ; " + nombre(a[1]) + ") au point (" + nombre(b[0]) + " ; " + nombre(b[1]) + ") : les abscisses vont de " + nombre(a[0]) + " à " + nombre(b[0]) + ", extrémités comprises.<br>" },
+            { graphique: graphiqueCourbe(noeuds), type: "intervalle", reponse: [{ a: a[0], b: b[0], fa: true, fb: true }],
+              erreurs: [mi === a[0] && ma === b[0] ? null : [{ a: mi, b: ma, fa: true, fb: true }]] });
+        }
+        let p, q, c, d;
+        do { p = nz(-4, 4); q = entier(-9, 9); c = choix([1, 1, 1, 2, 3]); d = nz(-9, 9); } while (p * d === q * c || (c > 1 && d % c === 0 && Math.random() < 0.5));
+        const zN = fracTexte(-d, c), zH = fracHTML(-d, c), z = -d / c;
+        const g = '<span class="frac"><span>' + affine(p, q) + '</span><span>' + affine(c, d) + '</span></span>';
+        let lignes = affine(c, d) + " = 0<br>" + (c === 1 ? "x" : c + "x") + " = " + nombre(-d) + " &nbsp;(on " + (d > 0 ? "soustrait " + d : "ajoute " + (-d)) + " aux deux membres)<br>";
+        if (c !== 1) lignes += "x = " + zH + " &nbsp;(on divise les deux membres par " + c + ")<br>";
+        lignes += "Le dénominateur s'annule pour x = " + zH + ".<br>";
+        const errs = [-q / p, -z];   // numérateur annulé, erreur de signe
+        return fabriquer(t.V, opts, { g: g, lignes: lignes, sol: zN },
+          { type: "nombre", reponse: z, erreurs: errs.map(function (e) { return e === null || M.proche(e, z) ? null : e; }) });
       }
     },
 
@@ -277,7 +475,7 @@ const AUTOS_FONCTIONS = (function () {
     /* ---------- 6. Inéquations, signe, tableau de signes ---------- */
     {
       id: "fct-inequations-signe",
-      titre: "Lire une inéquation, un signe, un tableau de signes",
+      titre: "Lire un signe ou une inéquation",
       fiche: `
         <p><strong>f(x) &lt; k</strong> : on cherche les abscisses des points de la courbe situés <strong>strictement sous</strong> la droite y = k. Pour f(x) ≤ k, on ajoute les points <strong>sur</strong> la droite.</p>
         <p><strong>Signe de f</strong> : f est positive là où la courbe est au-dessus de l'axe des abscisses, négative là où elle est en dessous.</p>
@@ -314,6 +512,10 @@ const AUTOS_FONCTIONS = (function () {
             corrige: "f est {posneg} là où la courbe est {positionAxe} de l'axe des abscisses : <strong>{sol}</strong>.",
             astuce: "Repère d'abord les points où la courbe coupe l'axe des abscisses : x = {zeros}.",
             erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : là, f est {inverse}." }] },
+          { nom: "f(x) ≤ g(x) : comparer deux courbes", cle: "fg",
+            enonces: ["{intro}On a aussi tracé la droite " + CG + " représentant la fonction g. Résoudre graphiquement l'inéquation f(x) {op} g(x)."],
+            corrige: "Les courbes se coupent en x = {zeros}. On garde les abscisses des points de " + CF + " situés {position} " + CG + "{stricte} : S = <strong>{sol}</strong>.",
+            erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : ce sont les x où " + CF + " est {positionInverse} de " + CG + "." }] },
           { nom: "Inéquation lue sur la courbe", cle: "courbe",
             enonces: ["{intro}Résoudre graphiquement l'inéquation f(x) {op} {k}."],
             corrige: "On trace la droite y = {k}. On garde les abscisses des points de la courbe situés {position} cette droite{stricte} : S = <strong>{sol}</strong>.",
@@ -348,6 +550,24 @@ const AUTOS_FONCTIONS = (function () {
             erreurs: [ensembleSigne(xs, sp, ss, complement(op)) || []]
           });
         }
+        if (cle === "fg") {
+          for (let essai = 0; essai < 800; essai++) {
+            const noeuds = nouvelleCourbe(), a = choix([-2, -1, 1, 2]), b = entier(-3, 4), g = function (x) { return a * x + b; };
+            // f − g est affine entre deux nœuds : les points d'intersection doivent être des nœuds
+            const diff = noeuds.map(function (p) { return [p[0], p[1] - g(p[0])]; });
+            const ant = antecedentsNoeuds(diff, 0);
+            if (!ant || !ant.length || ant.length > 3 || toucheSansTraverser(diff, 0)) continue;
+            if (noeuds.some(function (p) { return Math.abs(g(p[0])) > 7; })) continue;
+            const sg = signesCourbe(diff, 0), op = choix([">", ">=", "<", "<="]), sol = ensembleSigne(sg.xs, sg.sp, sg.ss, op);
+            if (!sol || !sol.length) continue;
+            const dessous = op[0] === "<";
+            return fabriquer(t.V, opts, {
+              intro: INTRO_COURBE(noeuds), op: SYMB[op], sol: M.texteIntervalles(sol), zeros: ant.map(nombre).join(" et x = "),
+              position: dessous ? "sous" : "au-dessus de", stricte: op.length === 2 ? " ou sur elle" : " (strictement)", positionInverse: dessous ? "au-dessus" : "en dessous"
+            }, { graphique: graphiqueCourbe(noeuds, { droites: [{ a: a, b: b, nom: SVG_CG }] }), type: "intervalle", reponse: sol,
+                 erreurs: [ensembleSigne(sg.xs, sg.sp, sg.ss, complement(op)) || []] });
+          }
+        }
         for (let essai = 0; essai < 500; essai++) {
           const noeuds = nouvelleCourbe(), k = cle === "signe" ? 0 : choix(noeuds)[1];
           const ant = antecedentsNoeuds(noeuds, k);
@@ -359,7 +579,7 @@ const AUTOS_FONCTIONS = (function () {
             if (!sol || !sol.length) continue;
             return fabriquer(t.V, opts, {
               intro: INTRO_COURBE(noeuds), posneg: positive ? "positive" : "négative", positionAxe: positive ? "au-dessus" : "en dessous",
-              sol: M.texteIntervalles(sol), zeros: ant.map(nombre).join(", "), inverse: positive ? "négative" : "positive"
+              sol: M.texteIntervalles(sol), zeros: ant.map(nombre).join(" et x = "), inverse: positive ? "négative" : "positive"
             }, { graphique: graphiqueCourbe(noeuds), type: "intervalle", souple: true, reponse: sol,
                  erreurs: [ensembleSigne(sg.xs, sg.sp, sg.ss, positive ? "<=" : ">=") || []] });
           }
@@ -367,12 +587,88 @@ const AUTOS_FONCTIONS = (function () {
           if (!sol || !sol.length) continue;
           const dessous = op[0] === "<";
           return fabriquer(t.V, opts, {
-            intro: INTRO_COURBE(noeuds), op: SYMB[op], k: nombre(k), sol: M.texteIntervalles(sol), zeros: ant.map(nombre).join(", "),
+            intro: INTRO_COURBE(noeuds), op: SYMB[op], k: nombre(k), sol: M.texteIntervalles(sol), zeros: ant.map(nombre).join(" et x = "),
             position: dessous ? "sous" : "au-dessus de", stricte: op.length === 2 ? " ou sur elle" : " (strictement)",
             positionInverse: dessous ? "au-dessus" : "en dessous"
           }, { graphique: graphiqueCourbe(noeuds), type: "intervalle", reponse: sol, astuce: { cle: op.length === 2 ? "large" : "stricte" },
                erreurs: [ensembleSigne(sg.xs, sg.sp, sg.ss, complement(op)) || []] });
         }
+      }
+    },
+
+    /* ---------- 6 bis. Exploiter un tableau de signes ---------- */
+    {
+      id: "fct-exploiter-signes",
+      titre: "Exploiter un tableau de signes",
+      fiche: `
+        <p>Un tableau de signes donne, pour chaque valeur de x, le <strong>signe de f(x)</strong> : + (positif), − (négatif) ou 0 (nul). Il ne donne pas les valeurs de f(x).</p>
+        <p class="exemple">· Pour le signe de f(k), on repère l'intervalle qui contient k ;<br>
+          · f(x) = 0 a pour solutions les valeurs marquées 0 ;<br>
+          · on peut comparer f(u) et f(v) seulement si elles sont de signes différents : un nombre positif est plus grand qu'un nombre négatif.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f définie sur [−4 ; 7], avec − 0 + 0 − et des 0 en −1 et 3.<br>
+          −3 est dans ]−4 ; −1[ : f(−3) est négatif.<br>
+          0 est dans ]−1 ; 3[ : f(0) est positif.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : avec le même tableau, comparer f(1) et f(5), puis f(−2) et f(4).<br>
+          f(1) est positif et f(5) est négatif : f(1) &gt; f(5).<br>
+          f(−2) et f(4) sont tous deux négatifs : on ne peut pas les comparer avec le tableau.</div>`,
+      modele: {
+        valeurs: {
+          tableau: { role: "le tableau de signes", liste: ["f définie sur [a ; b], 1 ou 2 valeurs où f s'annule (entiers de −4 à 4)", "signes alternés"] },
+          nombres: { role: "les nombres testés", liste: ["entiers ou demi-entiers du domaine"] }
+        },
+        calculs: ["lecture du tableau"],
+        trous: { domaine: "le domaine", k: "le nombre testé", u: "premier nombre", v: "second nombre", lieu: "l'intervalle qui le contient", sk: "son signe", su: "signe de f(u)", sv: "signe de f(v)", rep: "la réponse", sol: "les solutions" },
+        reponse: "{rep}",
+        variantes: [
+          { nom: "Signe de f(k)", cle: "signe", poids: 2,
+            enonces: ["Voici le tableau de signes d'une fonction f définie sur {domaine}. Quel est le signe de f({k}) ?"],
+            corrige: "{lieu}f({k}) est <strong>{rep}</strong>.",
+            erreurs: [{ si: "autre réponse", message: "Repère dans la ligne des x l'intervalle (ou la valeur) qui contient {k}, puis lis le signe en dessous." }] },
+          { nom: "Comparer f(u) et f(v)", cle: "comparer", poids: 2,
+            enonces: ["Voici le tableau de signes d'une fonction f définie sur {domaine}. Que peut-on dire de f({u}) et f({v}) ?"],
+            corrige: "f({u}) est {su} et f({v}) est {sv}. Réponse : <strong>{rep}</strong>.",
+            erreurs: [{ si: "autre réponse", message: "Un nombre positif est plus grand qu'un nombre négatif ; deux nombres de même signe ne se comparent pas avec le tableau." }] },
+          { nom: "Résoudre f(x) = 0", cle: "zero",
+            enonces: ["Voici le tableau de signes d'une fonction f définie sur {domaine}. Résoudre l'équation f(x) = 0."],
+            consigne: "Donne toutes les solutions, séparées par « ; ».",
+            reponse: "{sol}",
+            corrige: "Les solutions sont les valeurs de x où f(x) vaut 0 dans le tableau : <strong>{sol}</strong>.",
+            erreurs: [{ si: "les bornes du domaine", message: "Les bornes du domaine ne sont pas des solutions : on cherche les valeurs marquées 0." }] }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        const nbZeros = choix([1, 2, 2]);
+        let z;
+        do { z = [nz(-4, 4), nz(-4, 4)].slice(0, nbZeros).sort(function (u, w) { return u - w; }); } while (nbZeros === 2 && z[1] - z[0] < 2);
+        const debut = Math.min(z[0] - entier(2, 4), -1), fin = Math.max(z[z.length - 1] + entier(2, 4), 1);
+        const xs = [debut].concat(z, [fin]);
+        let s0 = choix([1, -1]); const ss = [];
+        for (let i = 0; i < xs.length - 1; i++) { ss.push(s0); s0 = -s0; }
+        const mot = function (w) { return w > 0 ? "positif" : w < 0 ? "négatif" : "nul"; };
+        const signeEn = function (x) { if (z.indexOf(x) >= 0) return 0; for (let i = 0; i < xs.length - 1; i++) if (x >= xs[i] && x <= xs[i + 1]) return ss[i]; };
+        const iv = function (x) { if (z.indexOf(x) >= 0) return "f(x) vaut 0 en " + nombre(x) + ". "; for (let i = 0; i < xs.length - 1; i++) if (x > xs[i] && x < xs[i + 1] || x === xs[i] && i === 0 || x === xs[i + 1] && i === xs.length - 2) return nombre(x) + " est dans [" + nombre(xs[i]) + " ; " + nombre(xs[i + 1]) + "], où f(x) est " + mot(ss[i]) + ". "; };
+        const tab = { type: "signes", x: xs.map(nombre), signes: ss.map(function (w) { return w > 0 ? "+" : "−"; }), zeros: xs.map(function (x, i) { return i > 0 && i < xs.length - 1; }) };
+        const domaine = intervalleTexte(debut, fin);
+        const tirer = function () { const x = entier(2 * debut, 2 * fin) / 2; return x; };
+        if (v === "signe") {
+          let k; do { k = tirer(); } while (Math.random() < 0.7 && z.indexOf(k) >= 0);
+          const sk = signeEn(k), rep = mot(sk);
+          return fabriquer(t.V, opts, { domaine: domaine, k: nombre(k), lieu: iv(k), rep: rep },
+            { tableau: tab, type: "choix", choix: ["positif", "négatif", "nul"], reponse: rep, erreurs: [["positif", "négatif", "nul"].filter(function (c) { return c !== rep; })[0]] });
+        }
+        if (v === "comparer") {
+          let u, w; do { u = tirer(); w = tirer(); } while (u === w || z.indexOf(u) >= 0 || z.indexOf(w) >= 0);
+          if (u > w) { const tmp = u; u = w; w = tmp; }
+          const su = signeEn(u), sw = signeEn(w), U = nombre(u), W = nombre(w);
+          const ch = ["f(" + U + ") > f(" + W + ")", "f(" + U + ") < f(" + W + ")", "on ne peut pas savoir"];
+          const rep = su === sw ? ch[2] : su > sw ? ch[0] : ch[1];
+          return fabriquer(t.V, opts, { domaine: domaine, u: U, v: W, su: mot(su), sv: mot(sw), rep: rep.replace("<", "&lt;").replace(">", "&gt;") },
+            { tableau: tab, type: "choix", choix: ch, reponse: rep, saisieAttendue: rep, erreurs: [ch.filter(function (c) { return c !== rep; })[0]] });
+        }
+        return fabriquer(t.V, opts, { domaine: domaine, sol: texteSolutions(z), rep: texteSolutions(z) },
+          { tableau: tab, type: "solutions", reponse: z, erreurs: [[debut, fin]] });
       }
     },
 

@@ -219,18 +219,7 @@ function themesActifs() {
 }
 
 function themesBac() {
-  return themesActifs().filter(function (t) { return t.serieBac && aleatoireOuvert(t); });
-}
-// Date d'entrée d'un thème dans la série aléatoire (config.js, ALEATOIRE_DES), ou rien
-function dateAleatoire(th) {
-  const R = typeof CONFIG !== "undefined" && CONFIG.ALEATOIRE_DES, c = R && R[donnees.profil.classe];
-  return c && c[th.id] !== undefined ? c[th.id] : undefined;
-}
-function aleatoireOuvert(th) { return ESSAI || dateAtteinte(dateAleatoire(th)); }
-function dateEnLettres(texte, avecAnnee) {
-  const d = dateLocale(texte), o = { day: "numeric", month: "long" };
-  if (avecAnnee) o.year = "numeric";
-  return d ? d.toLocaleDateString("fr-FR", o) : "";
+  return themesActifs().filter(function (t) { return t.serieBac; });
 }
 
 
@@ -303,6 +292,7 @@ window.addEventListener("popstate", function (e) {
    ============================================================ */
 
 function afficher(nouvelEcran) {
+  appliquerApparence();
   let html = "";
   switch (etat.ecran) {
     case "profil": html = ecranProfil(); break;
@@ -373,49 +363,13 @@ function basculer(liste, id) {
   if (i >= 0) liste.splice(i, 1); else liste.push(id);
   ecrireSauvegarde();
 }
-// Série Révision (config.js, REVISION) : réglage de la classe { automatismes, visibleDes }, ou rien
-function reglageRevision() {
+// Série Révision (config.js, REVISION) : la liste d'automatismes de la classe, ou rien
+function listeRevision() {
   const R = typeof CONFIG !== "undefined" && CONFIG.REVISION;
   const r = R && R[donnees.profil.classe];
   if (!r) return null;
-  const o = Array.isArray(r) ? { automatismes: r } : r;
-  return Array.isArray(o.automatismes) && o.automatismes.length ? o : null;
-}
-// "2027-01-08" -> ce jour à minuit, heure du téléphone ; null si la date est mal écrite
-function dateLocale(texte) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(texte));
-  if (!m) return null;
-  const d = new Date(+m[1], m[2] - 1, +m[3]);
-  return d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? d : null;
-}
-// Ce jour est-il arrivé ? Sans date : oui. Date mal écrite : non (la version de test le signale).
-function dateAtteinte(texte) {
-  if (texte === undefined) return true;
-  const d = dateLocale(texte);
-  return !!d && Date.now() >= d.getTime();
-}
-// Liste d'automatismes de la classe, ou rien. En version de test, la date ne cache jamais la série.
-function listeRevision() {
-  const r = reglageRevision();
-  return r && (ESSAI || dateAtteinte(r.visibleDes)) ? r.automatismes : null;
-}
-// Version de test : rappel de la date sur le bouton
-function rappelDateRevision() {
-  const r = ESSAI && reglageRevision();
-  if (!r || r.visibleDes === undefined) return "";
-  return '<span class="cb-sous">' + (dateLocale(r.visibleDes) ? "Test : visible par les élèves dès le " + dateEnLettres(r.visibleDes, true)
-    : "⚠️ Test : date visibleDes mal écrite dans config.js, série cachée aux élèves") + '</span>';
-}
-// Version de test : rappel de la date sur la bande du thème
-function rappelDateAleatoire(th) {
-  const t = ESSAI ? dateAleatoire(th) : undefined;
-  if (t === undefined) return "";
-  return dateLocale(t) ? " (test : dès le " + dateEnLettres(t) + " pour les élèves)" : " (⚠️ test : date mal écrite dans ALEATOIRE_DES)";
-}
-// Ce que les dates ouvrent aujourd'hui (pour savoir si l'accueil est à refaire)
-let datesAffichees = "";
-function signatureDates() {
-  return [!!listeRevision()].concat(themes().map(aleatoireOuvert)).join();
+  const l = Array.isArray(r) ? r : r.automatismes;
+  return Array.isArray(l) && l.length ? l : null;
 }
 function titreRevision() { return (CONFIG.REVISION && CONFIG.REVISION.titre) || "Série Révision"; }
 // Les paires [thème, automatisme] de la Série Révision (les interrupteurs ne comptent pas)
@@ -476,6 +430,28 @@ function choixClasse(courante) {
   }).join("") + '</div>';
 }
 
+// Thème clair, sombre, ou celui du téléphone (enregistré dans le profil, avec la progression)
+function choixApparence(courante) {
+  courante = courante || "clair";
+  return '<div class="choix-classe choix-apparence">' + [["clair", "☀️ Clair"], ["sombre", "🌙 Sombre"], ["auto", "📱 Comme le téléphone"]].map(function (c) {
+    return '<button type="button" class="classe' + (c[0] === courante ? " choisie" : "") + '" data-action="choisir-apparence" data-apparence="' + c[0] + '">' + c[1] + '</button>';
+  }).join("") + '</div>';
+}
+
+const SOMBRE_SYSTEME = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function appliquerApparence() {
+  const a = donnees && donnees.profil.apparence || "clair";
+  const sombre = a === "sombre" || (a === "auto" && !!SOMBRE_SYSTEME && SOMBRE_SYSTEME.matches);
+  document.documentElement.classList.toggle("sombre", sombre);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", sombre ? "#0f1419" : "#1f4e79");
+}
+if (SOMBRE_SYSTEME) {
+  const suivre = function () { appliquerApparence(); };
+  if (SOMBRE_SYSTEME.addEventListener) SOMBRE_SYSTEME.addEventListener("change", suivre);
+  else if (SOMBRE_SYSTEME.addListener) SOMBRE_SYSTEME.addListener(suivre);
+}
+
 function alerteStockage() {
   if (stockageDisponible()) return "";
   return '<div class="alerte">⚠️ Ce navigateur ne peut pas enregistrer ta progression ' +
@@ -500,7 +476,6 @@ function ecranAccueil() {
       '</div>';
   }
 
-  datesAffichees = signatureDates();
   const bacPossible = poolMelange().length > 0;
   const classe = classeActuelle();
   let themes = "";
@@ -516,8 +491,7 @@ function ecranAccueil() {
           '<span class="theme-texte"><span class="theme-nom">' + echapper(th.titre) + '</span>' +
           '<span class="theme-info">' + autosActifs(th).length + ' automatismes</span></span>' +
           badge + '<span class="chevron">›</span></button>' +
-        (th.serieBac && !aleatoireOuvert(th) ? '<div class="theme-inclure"><span>' + (dateLocale(dateAleatoire(th)) ? 'Dans les séries aléatoires à partir du ' + dateEnLettres(dateAleatoire(th)) : 'Bientôt dans les séries aléatoires') + '</span></div>' :
-         th.serieBac ? '<div class="theme-inclure"><span>Inclure ce thème dans les séries aléatoires' + rappelDateAleatoire(th) + '</span>' +
+        (th.serieBac ? '<div class="theme-inclure"><span>Inclure ce thème dans les séries aléatoires</span>' +
           interrupteur("basculer-theme", th.id, inclus, false, "Inclure « " + th.titre + " » dans les séries aléatoires") + '</div>' : "") +
         '</div>';
     } else {
@@ -540,7 +514,7 @@ function ecranAccueil() {
           '</button>' +
           (listeRevision() && poolRevision().length ? '<button class="carte-bac carte-revision" data-action="serie-revision">' +
             '<span class="cb-titre">📝 ' + echapper(titreRevision()) + '</span>' +
-            '<span class="cb-sous">' + NB_QUESTIONS_THEME + ' questions pour préparer l\'évaluation</span>' + rappelDateRevision() + '</button>' : "") +
+            '<span class="cb-sous">' + NB_QUESTIONS_THEME + ' questions pour préparer l\'évaluation</span></button>' : "") +
           '<h2 class="section">Thèmes</h2>' +
           '<div class="liste-themes">' + themes + '</div>'
         : '<div class="carte vide"><p><strong>Les thèmes de ta classe sont en préparation.</strong></p>' +
@@ -567,7 +541,7 @@ function badgeStat(st) {
 
 function ecranTheme() {
   const th = trouverTheme(etat.themeId);
-  const aleatoire = th.serieBac && aleatoireOuvert(th);
+  const aleatoire = th.serieBac;
   let autos = "";
   for (const a of autosActifs(th)) {
     autos += '<div class="auto' + (aleatoire && autoExclu(a) ? " exclu" : "") + '">' +
@@ -719,7 +693,7 @@ function ecranSerie() {
     return '<button type="button" class="' + classe + (i === q.actif && !q.corrigee ? " actif" : "") + '" data-action="champ" data-i="' + i + '">' +
       (titre ? '<span class="champ-titre">' + echapper(titre) + '</span>' : "") +
       '<span id="saisie-' + i + '" class="saisie' + juste + (q.saisies[i] ? "" : " vide") + '">' +
-      '<span class="saisie-texte">' + afficherSaisie(q, q.saisies[i]) + '</span><span class="curseur"></span></span></button>';
+      '<span class="saisie-texte">' + champHTML(q, i) + '</span></span></button>';
   };
   const saisie = q.type === "code"
     ? '<pre class="code">' + q.code.replace(/§(\d)§/g, function (m0, i) { return champSaisie(Number(i), "", "trou"); }) + '</pre>' +
@@ -727,22 +701,26 @@ function ecranSerie() {
     : q.type === "nature"
     ? '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>'
     : (q.type === "etapes"
-    ? '<div class="saisies-etapes n' + q.parties.length + '">' + q.parties.map(function (pa, i) { return champSaisie(i, pa.titre, "champ"); }).join("") + '</div>' +
+    ? (q.tableauTrous ? tableauTrous(q, champSaisie)
+       : q.parties.length ? '<div class="saisies-etapes n' + q.parties.length + '">' + q.parties.map(function (pa, i) { return champSaisie(i, pa.titre, "champ"); }).join("") + '</div>' : "") +
       (q.titreChoix ? '<p class="titre-choix">' + q.titreChoix + '</p>' : "") +
-      '<div class="choix-reponse choix-etapes">' + q.choix.map(function (c) {
-        const juste = q.corrigee && q.choisi === c ? (c === q.reponse ? " juste" : " faux") : "";
-        return '<button class="choix' + (q.choisi === c ? " choisi" : "") + juste + '" data-choix="' + echapper(c) + '">' + echapper(c) + '</button>';
-      }).join("") + '</div>'
+      (q.choix && q.choix.length ? '<div class="choix-reponse choix-etapes' + (q.multi ? " multi" : "") + (q.choix.some(function (c) { return c.length > 19; }) ? " long" : "") + '">' + q.choix.map(function (c) {
+        const pris = q.multi ? coches(q).indexOf(c) >= 0 : q.choisi === c;
+        let juste = "";
+        if (q.corrigee && q.multi) { const bon = q.reponse.split("+").indexOf(c) >= 0; juste = pris ? (bon ? " juste" : " faux") : (bon ? " oubli" : ""); }
+        else if (q.corrigee && pris) juste = c === q.reponse ? " juste" : " faux";
+        return '<button class="choix' + (pris ? " choisi" : "") + juste + '" data-choix="' + echapper(c) + '">' + italiqueX(echapper(c)) + '</button>';
+      }).join("") + '</div>' : "")
     : q.type === "deux"
     ? '<div class="saisies-deux">' + q.parties.map(function (pa, i) {
         const juste = q.corrigee ? (q.resultats && q.resultats[i] ? " juste" : " faux") : "";
         return '<button type="button" class="champ' + (i === q.actif && !q.corrigee ? " actif" : "") + '" data-action="champ" data-i="' + i + '">' +
           '<span class="champ-titre">' + echapper(pa.titre) + '</span>' +
           '<span id="saisie-' + i + '" class="saisie' + juste + (q.saisies[i] ? "" : " vide") + '">' +
-          '<span class="saisie-texte">' + joli(q.saisies[i]) + '</span><span class="curseur"></span></span></button>';
+          '<span class="saisie-texte">' + champHTML(q, i) + '</span></span></button>';
       }).join("") + '</div>'
     : '<div id="saisie" class="saisie' + etatSaisie + (q.saisie ? "" : " vide") + '">' +
-      '<span id="saisie-texte">' + joli(q.saisie) + '</span><span class="curseur"></span></div>') +
+      '<span id="saisie-texte" class="saisie-texte">' + (q.type === "choix" ? joliReponse(q, q.saisie) : champHTML(q)) + '</span></div>') +
     '<p id="message-saisie" class="message-saisie">' + echapper(etat.message) + '</p>';
 
   let bas;
@@ -768,7 +746,107 @@ function ecranSerie() {
   return '<div class="serie">' + haut + carte + saisie + '<div class="bas">' + bas + '</div></div>';
 }
 
+/* ---------- Champ de saisie et curseur (voir saisie.js) ----------
+   q.curseurs[i] : position du curseur dans la case i (0 s'il n'y a qu'un champ).
+   Sans valeur : le curseur est à la fin. */
+function lireChamp(q, i) {
+  const s = (q.saisies ? q.saisies[i] : q.saisie) || "";
+  return { s: s, p: SAISIE.borner(s, q.curseurs && q.curseurs[i || 0]) };
+}
+function placerCurseur(q, i, p) { (q.curseurs = q.curseurs || [])[i || 0] = p; }
+function champHTML(q, i) {
+  const c = lireChamp(q, i);
+  return afficherSaisie(q, c.s, !q.saisies || i === q.actif ? c.p : undefined);
+}
+// Position du curseur la plus proche de l'endroit touché dans une réponse.
+// c : la réponse et la position actuelle du curseur ({ s, p }), si cette case est déjà active
+function positionTouchee(el, x, y, c) {
+  const reperes = Array.from(el.querySelectorAll("[data-p], [data-v]"));
+  if (!reperes.length) return undefined;
+  const cadres = reperes.map(function (r) { return r.getBoundingClientRect(); });
+  // une case vide se vise largement (10 pixels autour)
+  const vide = reperes.findIndex(function (r, k) {
+    const d = cadres[k];
+    return r.dataset.v !== undefined && x > d.left - 10 && x < d.right + 10 && y > d.top - 10 && y < d.bottom + 10;
+  });
+  if (vide >= 0) return Number(reperes[vide].dataset.v);
+  if (x > Math.max.apply(null, cadres.map(function (r) { return r.right; })) + 16) return undefined;   // après tout : à la fin
+  if (x < Math.min.apply(null, cadres.map(function (r) { return r.left; }))) return 0;
+  let mieux = 0, dist = Infinity;
+  cadres.forEach(function (r, k) {
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = dx * dx + dy * dy;
+    if (d < dist) { dist = d; mieux = k; }
+  });
+  const r = reperes[mieux], d = cadres[mieux];
+  if (r.dataset.v !== undefined) return Number(r.dataset.v);
+  const p = Number(r.dataset.p) + (x > (d.left + d.right) / 2 ? 1 : 0);
+  // le curseur est déjà là, à la fin d'une boîte : toucher juste à droite en fait sortir (d'un niveau)
+  return c && c.p === p && x > (d.left + d.right) / 2 ? SAISIE.sortir(c.s, p) : p;
+}
+// Garde le curseur visible quand la réponse est plus longue que le champ
+function montrerCurseur() {
+  document.querySelectorAll(".saisie .curseur").forEach(function (c) {
+    const el = c.closest(".saisie"), a = el.getBoundingClientRect(), b = c.getBoundingClientRect();
+    if (b.right > a.right - 14) el.scrollLeft += b.right - a.right + 40;
+    else if (b.left < a.left + 14) el.scrollLeft -= a.left - b.left + 40;
+  });
+}
+// Message d'erreur, ou rappel pour sortir d'une boîte
+function majMessage(q) {
+  const el = $("message-saisie");
+  if (!el) return;
+  let aide = "";
+  if (!etat.message && !q.corrigee && q.type !== "choix" && q.type !== "code") {
+    const c = lireChamp(q, q.actif), b = SAISIE.boiteCourante(c.s, c.p);
+    if (b) aide = { "numérateur": "Touche la case du bas pour écrire le dénominateur.", "dénominateur": "Touche à droite de la fraction pour en sortir.",
+                    "exposant": "Touche à droite de l'exposant pour en sortir.", "indice": "Touche à droite de l'indice pour en sortir." }[b];
+  }
+  el.textContent = etat.message || aide;
+  el.classList.toggle("aide", !etat.message && !!aide);
+}
+
+// Dessins des touches à boîtes
+const ICONE = {
+  frac: '<span class="ic-frac"><i></i><i></i></span>',
+  "^": '<span class="ic-exp"><i></i><i class="mini"></i></span>',
+  "_": '<span class="ic-ind">u<i class="mini"></i></span>'
+};
+const NOM_TOUCHE = { "/": "Divisé par", frac: "Fraction", "^": "Exposant", "_": "Terme u avec un indice", del: "Effacer" };
+function boutonTouche(k, texte, classe) {
+  return '<button class="' + (classe || "") + '" data-key="' + echapper(k) + '"' + (NOM_TOUCHE[k] ? ' aria-label="' + NOM_TOUCHE[k] + '"' : "") + '>' + (ICONE[k] || texte || k) + '</button>';
+}
+
+// Cases cochées (réponse à plusieurs choix)
+function coches(q) { return q.choisi ? q.choisi.split("+") : []; }
+// Saisie complète d'une réponse en étapes : « case 1|case 2|…|complément »
+function composerEtapes(q) {
+  return q.saisies.concat([q.tableauTrous ? q.signesEleve.join("") : q.choisi]).join("|");
+}
+// Tableau de signes à trous : les valeurs de x à taper, les signes à choisir
+function tableauTrous(q, champ) {
+  const t = q.tableauTrous, n = t.x.length;
+  const cols = t.x.map(function () { return "minmax(0, 1.25fr)"; }).join(" minmax(0, 1fr) ");
+  let h = '<div class="tableau tableau-trous" style="grid-template-columns: 2.9em ' + cols + '">';
+  h += '<div class="tb-tete">x</div>';
+  t.x.forEach(function (c, i) {
+    h += '<div class="tb-x">' + (typeof c === "number" ? champ(c, "", "trou-tb") : c) + '</div>';
+    if (i < n - 1) h += '<div class="tb-x"></div>';
+  });
+  h += '<div class="tb-tete">' + (t.nom || "f(<i>x</i>)") + '</div>';
+  t.x.forEach(function (c, i) {
+    const z = t.zeros[i];
+    h += '<div class="tb-val' + (z ? " tb-zero" : "") + '">' + (z ? "0" : "") + '</div>';
+    if (i < n - 1) {
+      const s = q.signesEleve[i], juste = q.corrigee ? (q.detailSignes && q.detailSignes[i] ? " juste" : " faux") : "";
+      h += '<div class="tb-signe"><button type="button" class="signe-trou' + (s ? "" : " vide") + juste + '" data-signe="' + i + '">' + (s || "?") + '</button></div>';
+    }
+  });
+  return h + '</div>';
+}
+
 function clavier(q) {
+  // Réponse en étapes sans case à remplir : seulement les boutons de choix
+  if (q.type === "etapes" && !q.parties.length) return '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
   // Réponse à choisir parmi quelques mots (croissante / décroissante…)
   if (q.type === "choix") {
     const court = q.choix.every(function (c) { return c.length <= 4; });
@@ -787,7 +865,7 @@ function clavier(q) {
     if (q.nat && q.nat !== q.choix[2]) {
       const juste = q.corrigee ? (q.resultats && q.resultats[0] ? " juste" : " faux") : "";
       avant += '<div class="raison-ligne"><span class="champ-titre">Raison&nbsp;:</span>' +
-        '<span id="saisie-0" class="saisie' + juste + (q.saisies[0] ? "" : " vide") + '"><span class="saisie-texte">' + joli(q.saisies[0]) + '</span><span class="curseur"></span></span></div>';
+        '<span id="saisie-0" class="saisie' + juste + (q.saisies[0] ? "" : " vide") + '"><span class="saisie-texte">' + champHTML(q, 0) + '</span></span></div>';
     } else {
       return avant + '<div class="clavier"><button class="k-valider seul" data-action="valider">Valider</button></div>';
     }
@@ -797,42 +875,43 @@ function clavier(q) {
     const lettres = q.lettres || [];
     let h = '<div class="clavier-extra">' + lettres.concat(["<", "<=", ">", ">="]).map(function (k) {
       return '<button class="op k-code" data-key="' + echapper(k) + '">' + echapper(k) + '</button>';
-    }).join("") + '</div><div class="clavier">';
+    }).join("") + '</div><div class="clavier code">';
     [["7"], ["8"], ["9"], ["/", "/", "op"], ["(", "(", "op"], [")", ")", "op"],
      ["4"], ["5"], ["6"], ["*", "*", "op"], ["+", "+", "op"], ["-", "-", "op"],
      ["1"], ["2"], ["3"], ["0"], [".", ".", ""]].forEach(function (t) {
       h += '<button class="' + (t[2] || "") + '" data-key="' + echapper(t[0]) + '">' + (t[1] || t[0]) + '</button>';
     });
-    h += '<button class="k-del" data-key="del" aria-label="Effacer">⌫</button><button class="k-valider" data-action="valider">Valider</button></div>';
+    h += boutonTouche("del", "⌫", "k-del") +
+      '<button class="k-valider" data-action="valider">Valider</button></div>';
     return h;
   }
   const touches = [
-    ["7"], ["8"], ["9"], ["/", "÷", "op"], ["(", "(", "op"], [")", ")", "op"],
-    ["4"], ["5"], ["6"], ["*", "×", "op"], ["x", LIBELLE_TOUCHE.x, "op k-x"], ["²", "²", "op k-carre"],
-    ["1"], ["2"], ["3"], ["-", "−", "op"], ["+", "+", "op"], ["%", "%", "op"],
-    ["0"], [",", ","]
+    ["7"], ["8"], ["9"], ["/", "/", "op"], ["(", "(", "op"], [")", ")", "op"], ["del", "⌫", "k-del"],
+    ["4"], ["5"], ["6"], ["*", "×", "op"], ["^", "", "op"], ["²", "²", "op k-carre"],
+    ["1"], ["2"], ["3"], ["-", "−", "op"], ["+", "+", "op"], ["x", LIBELLE_TOUCHE.x, "op k-x"], ["%", "%", "op"],
+    ["0"], [",", ","], ["frac", "", "op"]
   ];
   // Touches propres à la question : « ; » pour plusieurs solutions, autres lettres
   // (égalité complète : la lettre de gauche, les autres lettres, puis « = »)
-  const extras = q.type === "nature" ? []
+  const suite = (q.lettres || []).concat(q.egalite || []).some(function (l) { return l === "u" || l === "U"; });
+  const extras = (q.type === "nature" ? []
     : q.type === "etapes" ? (q.parties.some(function (p) { return p.type === "couple"; }) ? [";"] : []).concat(q.touches || [])
     : q.type === "solutions" || q.type === "deux" ? [";"].concat(q.touches || [])
     : q.type === "couple" ? [";"]
     : q.type === "intervalle" ? ["[", "]", ";", "∞", "∪"]
     : q.type === "inegalite" ? ["<", "≤", ">", "≥", " ou "]
     : q.egalite ? [q.egalite].concat((q.lettres || []).filter(function (l) { return l !== "x" && l !== q.egalite; }), ["="], q.touches || [])
-    : (q.lettres || []).filter(function (l) { return l !== "x"; }).concat(q.touches || []);
+    : (q.lettres || []).filter(function (l) { return l !== "x"; }).concat(q.touches || []))
+    .filter(function (k) { return k !== "^" && k !== "/"; })          // déjà sur le clavier principal
+    .concat(suite ? ["_"] : []);
   let html = avant;
   if (extras.length) {
     html += '<div class="clavier-extra">' + extras.map(function (k) {
-      return '<button class="op" data-key="' + echapper(k) + '">' + (LIBELLE_TOUCHE[k] || echapper(k)) + '</button>';
+      return boutonTouche(k, LIBELLE_TOUCHE[k] || echapper(k), "op");
     }).join("") + '</div>';
   }
   html += '<div class="clavier">';
-  for (const t of touches) {
-    html += '<button class="' + (t[2] || "") + '" data-key="' + echapper(t[0]) + '">' + (t[1] || t[0]) + '</button>';
-  }
-  html += '<button class="k-del" data-key="del" aria-label="Effacer">⌫</button>';
+  for (const t of touches) html += boutonTouche(t[0], t[1], t[2]);
   html += '<button class="k-valider" data-action="valider">Valider</button>';
   return html + '</div>';
 }
@@ -843,17 +922,17 @@ function majSaisie() {
     q.saisies.forEach(function (_, i) {
       const el = $("saisie-" + i);
       if (!el) return;
-      el.querySelector(".saisie-texte").innerHTML = afficherSaisie(q, q.saisies[i]);
+      el.querySelector(".saisie-texte").innerHTML = champHTML(q, i);
       el.classList.toggle("vide", !q.saisies[i]);
     });
-    $("message-saisie").textContent = etat.message;
+    majMessage(q); montrerCurseur();
     return;
   }
   const el = $("saisie");
   if (!el) return;
-  $("saisie-texte").innerHTML = joli(q.saisie);
+  $("saisie-texte").innerHTML = q.type === "choix" ? joliReponse(q, q.saisie) : champHTML(q);
   el.classList.toggle("vide", !q.saisie);
-  $("message-saisie").textContent = etat.message;
+  majMessage(q); montrerCurseur();
 }
 
 function taper(touche) {
@@ -861,14 +940,16 @@ function taper(touche) {
   if (!s || etat.ecran !== "serie") return;
   const q = s.questions[s.index];
   if (q.corrigee) return;
+  if (q.type === "choix" || (q.type === "nature" && (!q.nat || q.nat === q.choix[2]))) return;
+  if (q.saisies && !q.saisies.length) return;
+  const i = q.saisies ? q.actif : 0, c = lireChamp(q, i);
+  const r = /^(gauche|droite|haut|bas|debut|fin)$/.test(touche) ? { s: c.s, p: SAISIE.deplacer(c.s, c.p, touche) }
+    : touche === "del" ? SAISIE.effacer(c.s, c.p) : SAISIE.taper(c.s, c.p, touche, q.type === "code");
+  placerCurseur(q, i, r.p);
   if (q.saisies) {
-    const i = q.actif;
-    if (q.type === "nature" && (!q.nat || q.nat === q.choix[2])) return;
-    if (touche === "del") q.saisies[i] = q.saisies[i].slice(0, -1);
-    else if (q.saisies[i].length < 30) q.saisies[i] += touche;
-    q.saisie = q.type === "nature" ? q.nat + "|" + q.saisies[0] : q.saisies.join("|") + (q.type === "etapes" ? "|" + q.choisi : "");
-  } else if (touche === "del") q.saisie = q.saisie.slice(0, / ou $/.test(q.saisie) ? -4 : -1);
-  else if (q.saisie.length < 30) q.saisie += touche;
+    q.saisies[i] = r.s;
+    q.saisie = q.type === "nature" ? q.nat + "|" + q.saisies[0] : q.type === "etapes" ? composerEtapes(q) : q.saisies.join("|");
+  } else q.saisie = r.s;
   etat.message = "";
   majSaisie();
 }
@@ -896,6 +977,18 @@ function detecterErreur(q, r) {
           : x.valeurs && M.proche(x.valeurs[0], e[0][0]) && M.proche(x.valeurs[1], e[0][1])) return e[1];
       }
       return pa.aide || null;
+    }
+    if (q.tableauTrous) {
+      for (const e of q.erreursSignes || []) if (e[0] === r.signes) return e[1];
+      return q.aideSignes || null;
+    }
+    if (q.multi) {
+      // conditions « +a-b » : a coché et b pas coché ; « -b » : b pas coché ; « +a » : a coché
+      for (const e of q.erreurs) {
+        const conds = e[0].match(/[+-][^+-]+/g) || [];
+        if (conds.every(function (c) { return (r.coches.indexOf(c.slice(1)) >= 0) === (c[0] === "+"); })) return e[1];
+      }
+      return null;
     }
     for (const e of q.erreurs) if (e[0] === r.choix) return e[1];
     return null;
@@ -965,6 +1058,7 @@ function valider() {
   q.reponseEleve = q.saisie;
   q.ok = r.ok;
   if (q.type === "deux" || q.type === "code" || q.type === "etapes") q.resultats = r.parties.map(function (x) { return x.ok; });
+  if (q.type === "etapes" && q.tableauTrous) q.detailSignes = r.detailSignes;
   if (q.type === "nature") q.resultats = [r.raisonOk];
   q.messageErreur = r.ok ? null : detecterErreur(q, r);
 
@@ -1167,6 +1261,8 @@ function ecranStats() {
           new Date(donnees.profil.creeLe).toLocaleDateString("fr-FR") + ' · ' + donnees.visites + ' visites</p>' +
         '<p class="aide" style="margin:12px 0 6px">Ma classe (chaque classe a sa propre progression, rien n\'est perdu en changeant)&nbsp;:</p>' +
         choixClasse(donnees.profil.classe) +
+        '<p class="aide" style="margin:12px 0 6px">Apparence&nbsp;:</p>' +
+        choixApparence(donnees.profil.apparence) +
         '<button class="lien danger" data-action="effacer">Effacer mon profil et ma progression</button>' +
       '</div>' +
       piedDePage() +
@@ -1197,7 +1293,7 @@ function afficherFiche() {
     '<div class="fiche-panneau" role="dialog" aria-modal="true">' +
       '<div class="fiche-haut"><h2>📘 ' + echapper(r.auto.titre) + '</h2>' +
       '<button class="icone" data-action="fermer-fiche" aria-label="Fermer">✕</button></div>' +
-      '<div class="fiche-contenu">' + italiqueX(r.auto.fiche) + '</div>' +
+      '<div class="fiche-contenu">' + italiqueX(OUTILS.insecable(r.auto.fiche, true)) + '</div>' +
       '<button class="bouton" data-action="fermer-fiche">J\'ai compris</button>' +
     '</div>';
   el.hidden = false;
@@ -1262,15 +1358,11 @@ async function appliquerMiseAJour() {
 }
 
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") { verifierMiseAJour(); actualiserDates(); }
+  if (document.visibilityState === "visible") verifierMiseAJour();
 });
 window.addEventListener("pageshow", function (e) {
-  if (e.persisted) { verifierMiseAJour(); actualiserDates(); }
+  if (e.persisted) verifierMiseAJour();
 });
-// App restée ouverte jusqu'à une date réglée dans config.js : l'accueil se met à jour au retour
-function actualiserDates() {
-  if (donnees && etat.ecran === "accueil" && signatureDates() !== datesAffichees) afficher();
-}
 
 
 /* ============================================================
@@ -1280,15 +1372,47 @@ function actualiserDates() {
 document.addEventListener("click", function (e) {
   const touche = e.target.closest("[data-key]");
   if (touche) { taper(touche.dataset.key); return; }
+  // toucher la réponse place le curseur
+  const champ = e.target.closest(".saisie, .champ, .trou, .trou-tb");
+  if (champ && etat.serie && etat.ecran === "serie") {
+    const q = etat.serie.questions[etat.serie.index], bouton = champ.closest("[data-action='champ']");
+    if (!q.corrigee && q.type !== "choix") {
+      const i = bouton ? Number(bouton.dataset.i) : 0;
+      placerCurseur(q, i, positionTouchee(bouton || champ, e.clientX, e.clientY, !q.saisies || i === q.actif ? lireChamp(q, i) : null));
+      if (q.saisies) q.actif = i;
+      etat.message = "";
+      document.querySelectorAll("[data-action='champ']").forEach(function (b) { b.classList.toggle("actif", Number(b.dataset.i) === i); });
+      majSaisie();
+      return;
+    }
+  }
   const choix = e.target.closest("[data-choix]");
   if (choix && etat.serie && etat.ecran === "serie") {
     const q = etat.serie.questions[etat.serie.index];
     if (!q.corrigee) {
       if (q.type === "nature") { q.nat = choix.dataset.choix; q.actif = 0; q.saisie = q.nat + "|" + q.saisies[0]; }
-      else if (q.type === "etapes") { q.choisi = choix.dataset.choix; q.saisie = q.saisies.join("|") + "|" + q.choisi; }
+      else if (q.type === "etapes") {
+        const c = choix.dataset.choix;
+        if (q.multi) {
+          // case exclusive (« aucun… ») : décoche les autres, et inversement
+          let l = coches(q);
+          l = l.indexOf(c) >= 0 ? l.filter(function (x) { return x !== c; })
+            : (c === q.exclusif ? [c] : l.filter(function (x) { return x !== q.exclusif; }).concat([c]));
+          q.choisi = q.choix.filter(function (x) { return l.indexOf(x) >= 0; }).join("+");
+        } else q.choisi = c;
+        q.saisie = composerEtapes(q);
+      }
       else q.saisie = choix.dataset.choix;
       etat.message = ""; afficher();
     }
+    return;
+  }
+
+  // tableau à trous : une case de signe passe à + puis à − (et ainsi de suite)
+  const signe = e.target.closest("[data-signe]");
+  if (signe && etat.serie && etat.ecran === "serie") {
+    const q = etat.serie.questions[etat.serie.index], k = Number(signe.dataset.signe);
+    if (!q.corrigee) { q.signesEleve[k] = q.signesEleve[k] === "+" ? "−" : "+"; q.saisie = composerEtapes(q); etat.message = ""; afficher(); }
     return;
   }
 
@@ -1356,15 +1480,14 @@ document.addEventListener("click", function (e) {
       }
       break;
     }
+    case "choisir-apparence": {
+      if (donnees) { donnees.profil.apparence = el.dataset.apparence; ecrireSauvegarde(); appliquerApparence(); afficher(); }
+      break;
+    }
     case "basculer-theme": basculer(prog().exclus.themes, el.dataset.id); afficher(); break;
     case "basculer-auto": basculer(prog().exclus.autos, el.dataset.id); afficher(); break;
     case "deplier-stat": etat.statsOuverts[el.dataset.theme] = !etat.statsOuverts[el.dataset.theme]; afficher(); break;
     case "signaler": ouvrirSignalement(Number(el.dataset.i)); break;
-    case "champ": {
-      const q = etat.serie && etat.serie.questions[etat.serie.index];
-      if (q && q.saisies && !q.corrigee) { q.actif = Number(el.dataset.i); etat.message = ""; afficher(); }
-      break;
-    }
     case "fermer-signalement": fermerSignalement(); break;
     case "envoyer-signalement": envoyerSignalement(); break;
     case "fermer-nouveautes": fermerNouveautes(); break;
@@ -1415,11 +1538,13 @@ document.addEventListener("keydown", function (e) {
     if (q.corrigee) questionSuivante(); else valider();
     return;
   }
-  if (e.key === "Backspace") { e.preventDefault(); taper("del"); return; }
+  const mouvement = { Backspace: "del", ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "haut", ArrowDown: "bas", Home: "debut", End: "fin" }[e.key];
+  if (mouvement && q.type !== "choix" && !q.corrigee) { e.preventDefault(); taper(mouvement); return; }
   if (q.type === "choix") return;
   const lettres = (q.lettres || ["x"]).concat(q.egalite ? [q.egalite, "="] : [], q.touches || []);
   let k = e.key === "." ? "," : e.key;
   if (k === "X" && lettres.indexOf("X") < 0) k = "x";
+  if (k === "_" && (lettres.indexOf("u") >= 0 || lettres.indexOf("U") >= 0)) { e.preventDefault(); taper(k); return; }
   if (/^[0-9,+\-*/()%²;\[\]^√]$/.test(k) || lettres.indexOf(k) >= 0) { e.preventDefault(); taper(k); }
 });
 

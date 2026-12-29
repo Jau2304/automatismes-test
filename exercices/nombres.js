@@ -451,7 +451,7 @@ const AUTOS_NOMBRES = (function () {
           0,000 45 = 4,5 × 10<sup>−4</sup> (la virgule avance de 4 rangs)<br>
           (3 × 10<sup>4</sup>) × (2 × 10<sup>−6</sup>) = 6 × 10<sup>−2</sup></p>
         <p class="calcul"><strong>Au clavier</strong><br>
-          3,2 × 10<sup>4</sup> s'écrit 3,2×10^4 et 4,5 × 10<sup>−4</sup> s'écrit 4,5×10^−4.</p>
+          Pour 3,2 × 10<sup>4</sup> ou 4,5 × 10<sup>−4</sup> : touche exposant après 10.</p>
         <p class="piege"><strong>Piège</strong> : 32 × 10<sup>3</sup> est égal, mais ce n'est pas une écriture scientifique (32 n'est pas entre 1 et 10).</p>`,
       modele: {
         valeurs: {
@@ -463,12 +463,12 @@ const AUTOS_NOMBRES = (function () {
         variantes: [
           { nom: "Grand nombre → écriture scientifique", cle: "grand", poids: 6,
             enonces: ["Donner l'écriture scientifique de {x}."], reponse: "{sci}",
-            consigne: "Touche ^ pour l'exposant (par exemple 3,2×10^4).",
+            consigne: "Touche exposant, par exemple 3,2 × 10<sup>4</sup>.",
             corrige: "{explic} : {x} = <strong>{sci}</strong>.",
             erreurs: [{ si: "exposant de signe faux", message: "Pour un grand nombre, l'exposant est positif." }] },
           { nom: "Petit nombre → écriture scientifique", cle: "petit",
             enonces: ["Donner l'écriture scientifique de {x}."], reponse: "{sci}",
-            consigne: "Touche ^ pour l'exposant (par exemple 4,5×10^−4).",
+            consigne: "Touche exposant, par exemple 4,5 × 10<sup>−4</sup>.",
             corrige: "{explic} : {x} = <strong>{sci}</strong>.",
             erreurs: [{ si: "exposant positif", message: "Pour un nombre plus petit que 1, l'exposant est négatif." }] },
           { nom: "Écriture scientifique → décimal", cle: "decimal", poids: 3,
@@ -477,7 +477,7 @@ const AUTOS_NOMBRES = (function () {
             erreurs: [{ si: "virgule déplacée dans le mauvais sens", message: "Avec 10<sup>{n}</sup>, la virgule se déplace de {nAbs} rangs vers la {sens}." }] },
           { nom: "Produit en écriture scientifique", cle: "produit",
             enonces: ["Donner l'écriture scientifique de {expr}."], reponse: "{sci}",
-            consigne: "Touche ^ pour l'exposant.",
+            consigne: "Touche exposant après 10.",
             corrige: "On multiplie les nombres entre eux et les puissances de 10 entre elles : {explic} = <strong>{sci}</strong>.",
             erreurs: [] }
         ]

@@ -282,8 +282,8 @@ const AUTOS_PROPORTIONS = (function () {
           simplif: nombre(100 / b), nom: nom, Nom: cap(nom)
         };
         const d2 = { type: "pourcentage", reponse: p };
-        if (cle === "pc-dec") Object.assign(d2, { type: "nombre", forme: "decimal", reponse: d, erreurs: [arrondi(p / 10), p] });
-        else if (cle === "dec-pc") d2.erreurs = [arrondi(d * 10), d];
+        if (cle === "pc-dec") Object.assign(d2, { type: "nombre", forme: "decimal", reponse: d, zero: { t: p, forme: "decimal" }, erreurs: [arrondi(p / 10), p] });
+        else if (cle === "dec-pc") Object.assign(d2, { zero: { t: p, forme: "pourcent" }, erreurs: [arrondi(d * 10), d] });
         else if (cle === "frac-pc") Object.assign(d2, { astuce: { cle: k ? "sur100" : "autre" }, erreurs: [d] });
         else if (cle === "pc-frac") Object.assign(d2, { type: "fraction", reponse: d, astuce: { cle: Number.isInteger(p) ? "entier" : "autre" } });
         else if (cle === "frac-dec") Object.assign(d2, { type: "nombre", forme: "decimal", reponse: d, astuce: { cle: k ? "sur100" : "autre" }, erreurs: [arrondi(b / a)] });

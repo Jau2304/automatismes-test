@@ -400,15 +400,118 @@ const AUTOS_SECOND_DEGRE = (function () {
 
     /* ---------- 7. Signe d'un trinôme ---------- */
     {
-      id: "sd-signe",
+      id: "sd-signe-tableau",
       titre: "Signe d'un trinôme",
+      get fiche() {
+        const tab = function (x, s, z) { return tableauHTML({ type: "signes", x: x, signes: s, zeros: z }); };
+        return `
+        <div class="formule">ax² + bx + c est du signe de a, sauf entre ses racines (s'il en a deux)</div>
+        <p>On calcule Δ = b² − 4ac, puis :</p>
+        <p class="exemple">· Δ &gt; 0 : deux racines x<sub>1</sub> &lt; x<sub>2</sub> ; signe de a à l'extérieur des racines, signe contraire entre elles ;<br>
+          · Δ = 0 : une racine double x<sub>0</sub> = −b ÷ (2a) ; signe de a partout, nul en x<sub>0</sub> ;<br>
+          · Δ &lt; 0 : pas de racine ; signe de a partout.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : P(x) = −x² + x + 6<br>
+          Δ = 1² − 4 × (−1) × 6 = 25, donc deux racines.<br>
+          x<sub>1</sub> = <span class="frac"><span>−1 − 5</span><span>−2</span></span> = 3 et x<sub>2</sub> = <span class="frac"><span>−1 + 5</span><span>−2</span></span> = −2.<br>
+          a = −1 est négatif : P(x) est négatif à l'extérieur des racines, positif entre elles.` + tab(["−∞", "−2", "3", "+∞"], ["−", "+", "−"], [false, true, true, false]) + `</div>
+        <div class="exemple"><strong>Exemple 2</strong> : P(x) = 2x² − 4x + 5<br>
+          Δ = (−4)² − 4 × 2 × 5 = −24 : pas de racine.<br>
+          a = 2 est positif : P(x) est positif pour tout x.` + tab(["−∞", "+∞"], ["+"], [false, false]) + `</div>
+        <div class="calcul"><strong>Plus grand ensemble où P(x) est positif</strong><br>
+          On lit les intervalles du tableau où il y a « + » : avec « strictement », sans les racines (crochets ouverts) ; avec « ou nul », racines comprises (crochets fermés). Exemple 1 : P(x) ≥ 0 sur [−2 ; 3].</div>`;
+      },
+      modele: {
+        valeurs: {
+          deux: { role: "Δ > 0", liste: ["racines entières de −6 à 6, distinctes", "a parmi 1, −1, 2, −2"] },
+          double: { role: "Δ = 0", liste: ["a(x − x₀)² développé, x₀ de −5 à 5"] },
+          sans: { role: "Δ < 0", liste: ["a(x − α)² + β développé, aβ > 0"] }
+        },
+        calculs: ["Δ, racines, puis signe de a à l'extérieur des racines"],
+        trous: { f: "le trinôme", detail: "le calcul de Δ et des racines", a: "a", signeA: "« positif » ou « négatif »", regle: "la règle de signe appliquée", x1: "petite racine", x2: "grande racine", x0: "racine double", signes: "les signes attendus", quoi: "« strictement positif »…", sol: "l'ensemble cherché" },
+        enonces: ["Compléter le tableau de signes de P(x) = {f}."],
+        consigne: "Tape les racines dans l'ordre croissant, puis touche chaque case de signe pour choisir + ou −.",
+        corrige: "{detail}<br>a = {a} est {signeA} : {regle}",
+        variantes: [
+          { nom: "Tableau, deux racines", cle: "tab-deux", poids: 3, reponse: "valeurs {x1} et {x2} ; signes {signes}" },
+          { nom: "Tableau, racine double", cle: "tab-double", reponse: "valeur {x0} ; signes {signes}",
+            consigne: "Tape la racine, puis touche chaque case de signe pour choisir + ou −." },
+          { nom: "Tableau, pas de racine", cle: "tab-sans", reponse: "signe {signes}",
+            consigne: "Il n'y a pas de valeur à taper si P(x) ne s'annule pas : touche la case de signe pour choisir + ou −." },
+          { nom: "Plus grand ensemble où P(x) est positif ou négatif", cle: "ensemble", poids: 3,
+            enonces: ["Sur quel plus grand ensemble le trinôme P(x) = {f} est-il {quoi} ?"],
+            consigne: "Réponds par un intervalle ou une réunion d'intervalles.",
+            reponse: "{sol}",
+            corrige: "{detail}<br>a = {a} est {signeA} : {regle}<br>P(x) est {quoi} sur <strong>{sol}</strong>.",
+            erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : a = {a} est {signeA}, donc P(x) est {signeA} à l'extérieur des racines." }] }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        const a = choix([1, 1, -1, 2, -2]), s = Math.sign(a), sgn = function (w) { return w > 0 ? "+" : "−"; };
+        const mot = function (w) { return w > 0 ? "positif" : "négatif"; };
+        if (v === "tab-sans") {
+          const al = entier(-4, 4), be = s * entier(1, 6), co = [a * al * al + be, -2 * a * al, a];
+          return fabriquer(t.V, opts, { f: poly(co), detail: detailDelta(co) + " &lt; 0 : pas de racine.", a: nombre(a), signeA: mot(s), regle: "P(x) est " + mot(s) + " pour tout x.", signes: sgn(s) },
+            { type: "etapes", parties: [], choix: [], tableauTrous: { x: ["−∞", "+∞"], zeros: [false, false] }, signesAttendus: [sgn(s)], erreurs: [],
+              erreursSignes: [[sgn(-s), "Δ &lt; 0 : P(x) a le signe de a = " + nombre(a) + " pour tout x."]], aideSignes: "Calcule Δ : s'il est négatif, P(x) a toujours le signe de a.",
+              saisieAttendue: sgn(s), tableauCorrige: { type: "signes", x: ["−∞", "+∞"], signes: [sgn(s)], zeros: [false, false] } });
+        }
+        if (v === "tab-double") {
+          const x0 = nz(-5, 5), co = depuisRacines(a, x0, x0);
+          return fabriquer(t.V, opts, { f: poly(co), detail: detailDelta(co) + " : une racine double x<sub>0</sub> = " + F(rel(-co[1]).replace(/^\((.*)\)$/, "$1"), "2 × " + rel(a)) + " = " + nombre(x0) + ".",
+              a: nombre(a), signeA: mot(s), regle: "P(x) est " + mot(s) + " pour tout x, et nul en " + nombre(x0) + ".", x0: nombre(x0), signes: sgn(s) + " 0 " + sgn(s) },
+            { type: "etapes", choix: [], parties: [{ titre: "", type: "nombre", reponse: x0, erreurs: [[-x0, "Attention au signe : x<sub>0</sub> = −b ÷ (2a)."]], aide: "Δ = 0 : la racine double est x<sub>0</sub> = −b ÷ (2a)." }],
+              tableauTrous: { x: ["−∞", 0, "+∞"], zeros: [false, true, false] }, signesAttendus: [sgn(s), sgn(s)], erreurs: [],
+              erreursSignes: [[sgn(-s) + sgn(-s), "Δ = 0 : P(x) a le signe de a = " + nombre(a) + " des deux côtés de la racine."], [sgn(-s) + sgn(s), "Δ = 0 : P(x) ne change pas de signe ; il a le signe de a des deux côtés."], [sgn(s) + sgn(-s), "Δ = 0 : P(x) ne change pas de signe ; il a le signe de a des deux côtés."]],
+              saisieAttendue: x0 + "|" + sgn(s) + sgn(s), tableauCorrige: { type: "signes", x: ["−∞", nombre(x0), "+∞"], signes: [sgn(s), sgn(s)], zeros: [false, true, false] } });
+        }
+        let r1, r2; do { r1 = entier(-6, 6); r2 = entier(-6, 6); } while (r1 >= r2);
+        const co = depuisRacines(a, r1, r2), d = co[1] * co[1] - 4 * a * co[0], rd = Math.sqrt(d);
+        const ra = function (signe) { return F(nombre(-co[1]) + (signe < 0 ? " − " : " + ") + nombre(rd), nombre(2 * a)); };
+        const xa = (-co[1] - rd) / (2 * a), xb = (-co[1] + rd) / (2 * a);
+        const detail = detailDelta(co) + ", √Δ = " + nombre(rd) + ".<br>x<sub>1</sub> = " + ra(-1) + " = " + nombre(xa) + " et x<sub>2</sub> = " + ra(1) + " = " + nombre(xb) + ".";
+        const ss = [s, -s, s], sg = ss.map(sgn), regle = "P(x) est " + mot(s) + " à l'extérieur des racines et " + mot(-s) + " entre elles.";
+        const xs = [-INF, r1, r2, INF], sp = [s, 0, 0, s];
+        const base = { f: poly(co), detail: detail, a: nombre(a), signeA: mot(s), regle: regle, x1: nombre(r1), x2: nombre(r2), signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] };
+        if (v === "ensemble") {
+          const op = choix([">", ">=", "<", "<="]), sol = ensembleSigne(xs, sp, ss, op);
+          const quoi = { ">": "strictement positif", ">=": "positif ou nul", "<": "strictement négatif", "<=": "négatif ou nul" }[op];
+          return fabriquer(t.V, opts, Object.assign(base, { quoi: quoi, sol: M.texteIntervalles(sol) }),
+            { type: "intervalle", reponse: sol, erreurs: [ensembleSigne(xs, sp, ss, complement(op))],
+              tableauCorrige: { type: "signes", x: xs.map(txt), signes: sg, zeros: [false, true, true, false] } });
+        }
+        const err = function (r, autre) { const e = [[autre, "Range les deux racines dans l'ordre croissant : la plus petite à gauche."]]; if (-r !== r && -r !== autre) e.push([-r, "Attention au signe : vérifie le calcul des racines avec −b ± √Δ."]); return e; };
+        return fabriquer(t.V, opts, base, {
+          type: "etapes", choix: [], parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: err(r1, r2), aide: "Les valeurs à placer sont les racines : calcule Δ, puis (−b ± √Δ) ÷ (2a)." },
+                                               { titre: "", type: "nombre", reponse: r2, erreurs: err(r2, r1), aide: "Les valeurs à placer sont les racines : calcule Δ, puis (−b ± √Δ) ÷ (2a)." }],
+          tableauTrous: { x: ["−∞", 0, 1, "+∞"], zeros: [false, true, true, false] }, signesAttendus: sg, erreurs: [],
+          erreursSignes: [[sg.map(function (w) { return w === "+" ? "−" : "+"; }).join(""), "Les signes sont inversés : a = " + nombre(a) + " est " + mot(s) + ", donc P(x) est " + mot(s) + " à l'extérieur des racines."]],
+          aideSignes: "P(x) a le signe de a à l'extérieur des racines (aux deux bouts), et le signe contraire entre elles.",
+          saisieAttendue: r1 + "|" + r2 + "|" + sg.join(""), tableauCorrige: { type: "signes", x: xs.map(txt), signes: sg, zeros: [false, true, true, false] }
+        });
+      }
+    },
+
+    /* ---------- 7 bis. Inéquations du second degré ---------- */
+    {
+      id: "sd-signe",   // ancien titre « Signe d'un trinôme » : l'id reste, les stats suivent
+      titre: "Inéquations du second degré",
       fiche: `
         <p>Le trinôme ax² + bx + c est <strong>du signe de a, sauf entre ses racines</strong> (s'il en a).</p>
         <p class="exemple">· Δ &gt; 0, racines x<sub>1</sub> &lt; x<sub>2</sub> : signe de a à l'extérieur de [x<sub>1</sub> ; x<sub>2</sub>], signe contraire entre les racines ;<br>
           · Δ = 0 : signe de a partout, nul en x<sub>0</sub> ;<br>
           · Δ &lt; 0 : signe de a partout.</p>
-        <p class="exemple"><strong>Exemple</strong> : x² − x − 6 a pour racines −2 et 3, et a = 1 &gt; 0.<br>
-          x² − x − 6 &lt; 0 pour x dans ]−2 ; 3[ ; x² − x − 6 ≥ 0 pour x dans ]−∞ ; −2] ∪ [3 ; +∞[.</p>
+        <p>Pour résoudre une inéquation du second degré, on ramène d'abord <strong>tous les termes dans le membre de gauche</strong> (on soustrait les termes du membre de droite aux deux membres), pour comparer un trinôme à 0. Puis on étudie le signe du trinôme.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : x² − x − 6 &lt; 0<br>
+          Δ = (−1)² − 4 × 1 × (−6) = 25 ; racines −2 et 3.<br>
+          a = 1 est positif : le trinôme est négatif entre les racines.<br>
+          L'ensemble des solutions est ]−2 ; 3[.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : x² + 3x ≥ 10<br>
+          x² + 3x − 10 ≥ 0 &nbsp;(on soustrait 10 aux deux membres)<br>
+          Δ = 3² − 4 × 1 × (−10) = 49 ; racines −5 et 2.<br>
+          a = 1 est positif : le trinôme est positif à l'extérieur des racines.<br>
+          L'ensemble des solutions est ]−∞ ; −5] ∪ [2 ; +∞[.</div>
         <p class="calcul"><strong>Pour s'en souvenir</strong><br>
           a &gt; 0 : parabole ∪, sous l'axe entre les racines. a &lt; 0 : parabole ∩, au-dessus de l'axe entre les racines.</p>`,
       modele: {
@@ -418,7 +521,7 @@ const AUTOS_SECOND_DEGRE = (function () {
           op: { role: "symbole", liste: ["<", "≤", ">", "≥"] }
         },
         calculs: ["signe de a à l'extérieur des racines, signe contraire entre elles"],
-        trous: { f: "le trinôme", op: "symbole", x1: "petite racine", x2: "grande racine", a: "a", sol: "l'ensemble des solutions", detail: "calcul de Δ et des racines",
+        trous: { f: "le trinôme", ineq: "l'inéquation donnée (variante « gauche »)", operation: "l'opération faite aux deux membres", op: "symbole", x1: "petite racine", x2: "grande racine", a: "a", sol: "l'ensemble des solutions", detail: "calcul de Δ et des racines",
                  ext: "signe à l'extérieur", int: "signe entre les racines" },
         enonces: ["Résoudre l'inéquation {f} {op} 0."],
         reponse: "{sol}",
@@ -429,6 +532,10 @@ const AUTOS_SECOND_DEGRE = (function () {
             erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : avec a = {a}, le trinôme est {ext} à l'extérieur des racines." }] },
           { nom: "Racines à trouver", cle: "calcul",
             corrige: "{detail}. a = {a} : le trinôme est {ext} à l'extérieur des racines et {int} entre elles. Donc S = <strong>{sol}</strong>.",
+            erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : avec a = {a}, le trinôme est {ext} à l'extérieur des racines." }] },
+          { nom: "Termes à ramener dans le membre de gauche", cle: "gauche", poids: 4,
+            enonces: ["Résoudre l'inéquation {ineq}."],
+            corrige: "On ramène tout dans le membre de gauche : {f} {op} 0 &nbsp;({operation}).<br>{detail}.<br>a = {a} : le trinôme est {ext} à l'extérieur des racines et {int} entre elles.<br>L'ensemble des solutions est <strong>{sol}</strong>.",
             erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : avec a = {a}, le trinôme est {ext} à l'extérieur des racines." }] },
           { nom: "Pas de racine", cle: "sans",
             corrige: "{detail} &lt; 0 : pas de racine, le trinôme a toujours le signe de a = {a}. Donc S = <strong>{sol}</strong>.",
@@ -449,11 +556,25 @@ const AUTOS_SECOND_DEGRE = (function () {
         }
         let r1, r2; do { r1 = entier(-6, 6); r2 = entier(-6, 6); } while (r1 >= r2);
         const co = depuisRacines(a, r1, r2), op = choix(["<", "<=", ">", ">="]);
+        let ineq = "", operation = "", fauxGauche = null;
+        if (v === "gauche") {
+          // P(x) = gauche − droite ; on montre « gauche op droite »
+          const c0 = co[0], c1 = co[1], c2 = co[2];
+          const formes = [];
+          if (c0) formes.push([[c0 === 0 ? 0 : 0, c1, c2], [-c0, 0, 0]]);
+          if (c1) formes.push([[c0, 0, c2], [0, -c1, 0]]);
+          if (c1) formes.push([[0, 0, c2], [-c0, -c1, 0]]);
+          const k = choix([1, 2]); formes.push([[c0, c1, c2 + k], [0, 0, k]]);
+          const fo = choix(formes), G = fo[0], D = fo[1];
+          ineq = poly(G) + " " + SYMB[op].replace("<", "&lt;").replace(">", "&gt;") + " " + poly(D);
+          const sous = poly(D);
+          operation = "on soustrait " + (sous.indexOf(" ") > 0 ? "(" + sous + ")" : sous) + " aux deux membres";
+        }
         const xs = [-INF, r1, r2, INF], ss = [Math.sign(a), -Math.sign(a), Math.sign(a)], sp = [ss[0], 0, 0, ss[2]];
         const sol = ensembleSigne(xs, sp, ss, op);
         const d = co[1] * co[1] - 4 * a * co[0];
         return fabriquer(t.V, opts, {
-          f: poly(co), op: SYMB[op], x1: nombre(r1), x2: nombre(r2), a: nombre(a), sol: M.texteIntervalles(sol),
+          f: poly(co), op: SYMB[op], ineq: ineq, operation: operation, x1: nombre(r1), x2: nombre(r2), a: nombre(a), sol: M.texteIntervalles(sol),
           ext: a > 0 ? "positif" : "négatif", int: a > 0 ? "négatif" : "positif",
           detail: detailDelta(co) + ", √Δ = " + nombre(Math.sqrt(d)) + ", racines " + nombre(r1) + " et " + nombre(r2)
         }, {

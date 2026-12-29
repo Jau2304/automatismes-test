@@ -94,11 +94,6 @@ const RENOMMAGES = {
 };
 
 
-/* ---------- Automatismes annoncés (« Bientôt »), sans contenu pour l'instant ---------- */
-
-const BIENTOT_MODELISER_INEQUATION = { id: "eq-modeliser-inequation", titre: "Modéliser par une inéquation", bientot: true };
-
-
 /* ---------- Les classes ---------- */
 
 const CLASSES = [
@@ -117,7 +112,10 @@ const CLASSES = [
         "lit-developper": { variantes: { ir: false } },
         "lit-factoriser": { variantes: { ir: false, parenthese: false, k: { poids: 8 }, x: { poids: 4 }, kx: { poids: 3 } } }
       }).concat([regle(pris(AUTOS_ALGEBRE, ["eq-carre"])[0], { variantes: { "x2-racine": false, "simple-racine": false } })]) },
-      { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS) },
+      { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS, {
+        "fct-point-courbe": { variantes: { quotient: false } },
+        "fct-definition": { variantes: { interdite: false } }
+      }) },
       { id: "fonctions-affines", titre: "Fonctions affines et droites", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS_AFFINES, {
         "aff-quelle-droite": false
       }) },
@@ -129,7 +127,7 @@ const CLASSES = [
         "suite-modeliser": { variantes: { "hausse-ajout": false, "retrait-pourcentage": false } }
       }) },
       { id: "second-degre", titre: "Second degré", visible: true, serieBac: true, automatismes: tous(AUTOS_SECOND_DEGRE_TECHNO) },
-      { id: "probabilites", titre: "Probabilités", visible: false, serieBac: false, automatismes: [] }
+      { id: "probabilites", titre: "Probabilités", visible: true, serieBac: true, automatismes: tous(AUTOS_PROBABILITES) }
     ]
   },
 
@@ -165,7 +163,7 @@ const CLASSES = [
       { id: "derivation", titre: "Dérivation", visible: true, serieBac: true, automatismes: tous(AUTOS_DERIVATION) },
       { id: "statistiques", titre: "Statistiques", visible: false, serieBac: false, automatismes: [] },
       { id: "geometrie", titre: "Géométrie", visible: false, serieBac: false, automatismes: [] },
-      { id: "probabilites", titre: "Probabilités", visible: false, serieBac: false, automatismes: [] }
+      { id: "probabilites", titre: "Probabilités", visible: true, serieBac: true, automatismes: tous(AUTOS_PROBABILITES) }
     ]
   },
 
@@ -188,9 +186,11 @@ const CLASSES = [
       { id: "equations", titre: "Équations et inéquations", visible: true, serieBac: true, automatismes:
         pris(AUTOS_CALCUL_LITTERAL, ["lit-equations", "lit-produit-nul"]).concat(
           pris(AUTOS_ALGEBRE, ["eq-carre", "eq-quotient-nul", "lit-inequations", "eq-quotients", "eq-identite-remarquable"]),
-          [regle(pris(AUTOS_ALGEBRE, ["eq-mise-en-equation"])[0], { bientot: true }), BIENTOT_MODELISER_INEQUATION]) },
+          pris(AUTOS_ALGEBRE, ["eq-mise-en-equation", "eq-modeliser-inequation"]), tous(AUTOS_SYSTEMES)) },
       { id: "reperage", titre: "Repérage dans le plan", visible: true, serieBac: true, automatismes: tous(AUTOS_REPERAGE) },
-      { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS) }
+      { id: "fonctions", titre: "Généralités sur les fonctions", visible: true, serieBac: true, automatismes: tous(AUTOS_FONCTIONS, {
+        "fct-extremums-variations": { actif: false }   // pas encore vu dans ce chapitre
+      }) }
     ]
   }
 ];
@@ -210,6 +210,8 @@ const BANQUE = [
   { id: "algebre", titre: "Algèbre (inéquations, formules, signes)", automatismes: AUTOS_ALGEBRE },
   { id: "second-degre", titre: "Second degré", automatismes: AUTOS_SECOND_DEGRE },
   { id: "second-degre-techno", titre: "Second degré (1re STMG)", automatismes: AUTOS_SECOND_DEGRE_TECHNO },
+  { id: "systemes", titre: "Systèmes d'équations", automatismes: AUTOS_SYSTEMES },
+  { id: "probabilites", titre: "Probabilités", automatismes: AUTOS_PROBABILITES },
   { id: "suites-arith", titre: "Suites arithmétiques", automatismes: AUTOS_SUITES_ARITH },
   { id: "suites-geo", titre: "Suites géométriques", automatismes: AUTOS_SUITES_GEO },
   { id: "derivation", titre: "Dérivation", automatismes: AUTOS_DERIVATION },

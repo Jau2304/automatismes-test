@@ -8,7 +8,7 @@
 
 const AUTOS_FONCTIONS_AFFINES = (function () {
   const { entier, choix, nombre, arrondi } = M;
-  const { tirerVariante, fabriquer, F, fracTexte, fracHTML, rel, termes, poly, fonctionPoly, affine, nz, INF,
+  const { tirerVariante, fabriquer, F, simplifier, fracTexte, fracHTML, rel, termes, poly, fonctionPoly, affine, nz, INF,
           ensembleSigne, complement, SYMB, FICHE_COEF, FICHE_ORDONNEE } = OUTILS;
 
   function plusB(b) { return b >= 0 ? " + " + b : " − " + (-b); }
@@ -337,7 +337,7 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
           b: { role: "la constante b", liste: ["de −9 à 9, non nulle"] }
         },
         calculs: ["signe de a"],
-        trous: { f: "l'expression de f", a: "a", signeA: "« positif », « négatif » ou « nul »", sens: "le sens de variation", u: "le plus petit nombre", v: "le plus grand", ordre: "« conserve » ou « inverse »", rep: "la comparaison" },
+        trous: { f: "l'expression de f", a: "a", signeA: "« positif », « négatif » ou « nul »", sens: "le sens de variation", contexte: "la situation", nomF: "le nom de la fonction", var: "la variable", sensConcret: "le sens concret de a", u: "le plus petit nombre", v: "le plus grand", ordre: "« conserve » ou « inverse »", rep: "la comparaison" },
         enonces: ["Soit f la fonction définie sur ℝ par f(x) = {f}. Quel est le sens de variation de f ?"],
         reponse: "{sens}",
         corrige: "Le nombre qui multiplie x est a = {a}.<br>a est {signeA} : f est <strong>{sens}</strong> sur ℝ.",
@@ -349,6 +349,10 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
           { nom: "Constante (a = 0)", cle: "constante",
             corrige: "f(x) ne dépend pas de x : a = 0.<br>f est <strong>constante</strong> sur ℝ.",
             erreurs: [{ si: "croissante", message: "Il n'y a pas de terme en x : a = 0." }, { si: "décroissante", message: "Il n'y a pas de terme en x : a = 0." }] },
+          { nom: "En contexte (stock, prix…)", cle: "contexte", poids: 2,
+            enonces: ["{contexte} Quel est le sens de variation de {nomF} ?"],
+            corrige: "{nomF}({var}) = {f} est de la forme a{var} + b, avec a = {a}.<br>a est {signeA} : {nomF} est <strong>{sens}</strong>.<br>{sensConcret}",
+            erreurs: [{ si: "l'inverse", message: "Regarde le signe du nombre qui multiplie {var} : a = {a}." }, { si: "constante", message: "{nomF} est constante seulement si le nombre qui multiplie {var} est 0. Ici a = {a}." }] },
           { nom: "Comparer deux images", cle: "comparer", poids: 2,
             enonces: ["Soit f la fonction définie sur ℝ par f(x) = {f}. Sans calculer les images, comparer f({u}) et f({v})."],
             reponse: "{rep}",
@@ -362,6 +366,21 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
         const SENS = ["croissante", "décroissante", "constante"], b = nz(-9, 9);
         if (v === "constante") return fabriquer(t.V, opts, { f: nombre(b), a: "0", signeA: "nul", sens: "constante" },
           { type: "choix", choix: SENS, reponse: "constante", erreurs: ["croissante", "décroissante"] });
+        if (v === "contexte") {
+          const C = choix([
+            function () { const s0 = choix([600, 800, 1000, 1200, 1500]), r = choix([20, 40, 50, 60, 80]);
+              return { contexte: "Le stock de sacs de ciment d'un entrepôt, t jours après une livraison, est modélisé par S(t) = " + s0 + " − " + r + "t.", nomF: "S", var: "t", a: -r, f: s0 + " − " + r + "t", sensConcret: "Le stock baisse de " + r + " sacs par jour." }; },
+            function () { const p = choix([2, 3, 4, 5]), k = choix([1, 1.5, 2, 2.5]);
+              return { contexte: "Une course en taxi de d kilomètres coûte P(d) = " + p + " + " + nombre(k) + "d euros.", nomF: "P", var: "d", a: k, f: p + " + " + (k === 1 ? "" : nombre(k)) + "d", sensConcret: "Chaque kilomètre de plus coûte " + nombre(k) + " € de plus." }; },
+            function () { const t0 = choix([180, 200, 220, 240]), r = choix([5, 10, 15, 20]);
+              return { contexte: "Un four refroidit : sa température, t minutes après l'arrêt, est T(t) = " + t0 + " − " + r + "t (en °C).", nomF: "T", var: "t", a: -r, f: t0 + " − " + r + "t", sensConcret: "La température baisse de " + r + " °C par minute." }; },
+            function () { const e0 = choix([50, 80, 100, 150]), r = choix([10, 15, 20, 25]);
+              return { contexte: "Léa a " + e0 + " € et en économise " + r + " chaque mois. Au bout de n mois, elle a E(n) = " + e0 + " + " + r + "n euros.", nomF: "E", var: "n", a: r, f: e0 + " + " + r + "n", sensConcret: "Son épargne augmente de " + r + " € par mois." }; }
+          ])();
+          const sens = C.a > 0 ? "croissante" : "décroissante";
+          return fabriquer(t.V, opts, Object.assign(C, { a: nombre(C.a), signeA: C.a > 0 ? "positif" : "négatif", sens: sens }),
+            { type: "choix", choix: SENS, reponse: sens, erreurs: [C.a > 0 ? "décroissante" : "croissante", "constante"] });
+        }
         let a = nz(-6, 6), aT = nombre(a), f = v === "inverse" ? termes([[b, 0], [a, 1]]) : affine(a, b);
         if (v === "fraction") {
           const fr = choix([[1, 2], [1, 3], [2, 3], [3, 4]]), s = choix([1, -1]);
@@ -383,50 +402,81 @@ const AUTOS_FONCTIONS_AFFINES = (function () {
     {
       id: "aff-signe",
       titre: "Signe de ax + b",
-      fiche: `
-        <p>ax + b s'annule en x = −b ÷ a. Ensuite :</p>
-        <p class="exemple">Si a &gt; 0 (fonction croissante) : ax + b est <strong>négatif</strong> avant cette valeur, <strong>positif</strong> après.<br>
-          Si a &lt; 0 (fonction décroissante) : <strong>positif</strong> avant, <strong>négatif</strong> après.</p>
-        <p class="exemple"><strong>Exemple</strong><br>
-          2x − 6 &gt; 0 : 2x − 6 = 0 pour x = 3 ; a = 2 &gt; 0, donc 2x − 6 &gt; 0 pour x &gt; 3, soit ]3 ; +∞[.</p>
-        <p class="calcul"><strong>Crochets</strong><br>
-          &gt; ou &lt; : crochet ouvert en la valeur qui annule · ≥ ou ≤ : crochet fermé · toujours ouvert du côté de ∞.</p>
-        <p class="piege"><strong>Piège</strong> : quand a est négatif, l'ordre est inversé.</p>`,
+      // fiche calculée à l'affichage : elle contient des tableaux (tableauHTML, dans rendu.js)
+      get fiche() {
+        const tab = function (z, s) { return tableauHTML({ type: "signes", x: ["−∞", z, "+∞"], signes: s, zeros: [false, true, false] }); };
+        return `
+        <p>ax + b s'annule pour une seule valeur de x, la solution de l'équation ax + b = 0. Son signe change en cette valeur :</p>
+        <div class="formule">a &gt; 0 : − puis + &nbsp;·&nbsp; a &lt; 0 : + puis −</div>
+        <p>Pour dresser le tableau de signes, on résout ax + b = 0, on place la solution dans la ligne des x, puis on met le <strong>signe de a à droite</strong> de cette valeur et le signe contraire à gauche.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f(x) = 2x − 6<br>
+          2x − 6 = 0<br>
+          2x = 6 &nbsp;(on ajoute 6 aux deux membres)<br>
+          x = 3 &nbsp;(on divise les deux membres par 2)<br>
+          a = 2 est positif : f(x) est négatif avant 3 et positif après.` + tab("3", ["−", "+"]) + `</div>
+        <div class="exemple"><strong>Exemple 2</strong> : f(x) = −3x + 15<br>
+          −3x + 15 = 0<br>
+          −3x = −15 &nbsp;(on soustrait 15 aux deux membres)<br>
+          x = 5 &nbsp;(on divise les deux membres par −3)<br>
+          a = −3 est négatif : f(x) est positif avant 5 et négatif après.` + tab("5", ["+", "−"]) + `</div>
+        <div class="calcul"><strong>Résoudre une inéquation avec le tableau</strong><br>
+          2x − 6 &gt; 0 : on lit les intervalles où il y a « + ». L'ensemble des solutions est ]3 ; +∞[.<br>
+          Avec ≥ ou ≤, le crochet est fermé en la valeur qui annule ; il est toujours ouvert du côté de ∞.</div>`;
+      },
       modele: {
         valeurs: {
-          facile: { role: "variante 1 : la valeur qui annule est entière", liste: ["a de −5 à 5, non nul", "valeur qui annule de −6 à 6, non nulle ; b = −a × valeur"] },
-          difficile: { role: "variante 2 : la valeur qui annule est une fraction", liste: ["a de −5 à 5, non nul", "b de −9 à 9, non nul, non multiple de a"] },
-          op: { role: "symbole", liste: [">", "≥", "<", "≤"] }
+          facile: { role: "variantes « valeur entière »", liste: ["a de −5 à 5, non nul", "valeur qui annule de −6 à 6, non nulle ; b = −a × valeur"] },
+          difficile: { role: "variantes « valeur fractionnaire »", liste: ["a de −5 à 5, non nul", "b de −9 à 9, non nul, non multiple de a"] },
         },
-        calculs: ["valeur qui annule = −b ÷ a, puis l'intervalle est déduit du signe de a"],
-        trous: { f: "ax + b", op: "le symbole", z: "la valeur qui annule (texte)", zHTML: "la même sur deux étages", a: "a",
-                 regle: "« &gt; 0, l'expression est négative avant puis positive après » ou l'inverse", sol: "l'ensemble des solutions", crochet: "« fermé » ou « ouvert »",
-                 large: "« large » ou « stricte »", explErr: "rappel sur le signe de a" },
-        enonces: ["Pour quelles valeurs de x a-t-on {f} {op} 0 ?"],
-        reponse: "{sol}",
-        corrige: "{f} = 0 pour x = {zHTML}. Comme a = {a}{regle}. Donc S = <strong>{sol}</strong>.",
-        astuce: "Inégalité {large} : crochet {crochet} en {z}.",
-        erreurs: [{ si: "l'autre côté", message: "C'est l'autre côté : {explErr}" }],
+        calculs: ["valeur qui annule = −b ÷ a ; signe de a à droite de cette valeur"],
+        trous: { f: "ax + b", z: "la valeur qui annule (texte)", zHTML: "la même sur deux étages", a: "a", resol: "la résolution de ax + b = 0, ligne par ligne",
+                 signeA: "« positif » ou « négatif »", avant: "signe avant la valeur", apres: "signe après", signes: "les signes attendus" },
+        enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+        reponse: "valeur {z} ; signes {signes}",
+        corrige: "{resol}a = {a} est {signeA} : f(x) est {avant} avant {zHTML} et {apres} après.",
         variantes: [
-          { nom: "Valeur entière", cle: "entier", poids: 4 },
-          { nom: "Valeur fractionnaire", cle: "fraction" }
+          { nom: "Tableau à trous, valeur entière", cle: "tab-entier", poids: 4,
+            enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+            consigne: "Tape la valeur qui annule f(x), puis touche chaque case de signe pour choisir + ou −.",
+            reponse: "valeur {z} ; signes {signes}",
+            corrige: "{resol}a = {a} est {signeA} : f(x) est {avant} avant {zHTML} et {apres} après.",
+            erreurs: [{ si: "signes inversés", message: "Les signes sont inversés : a = {a} est {signeA}, donc f(x) est {apres} à droite de la valeur qui annule." }] },
+          { nom: "Tableau à trous, valeur fractionnaire", cle: "tab-fraction", poids: 2,
+            enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+            consigne: "Tape la valeur qui annule f(x) (une fraction si besoin), puis touche chaque case de signe pour choisir + ou −.",
+            reponse: "valeur {z} ; signes {signes}",
+            corrige: "{resol}a = {a} est {signeA} : f(x) est {avant} avant {zHTML} et {apres} après.",
+            erreurs: [{ si: "signes inversés", message: "Les signes sont inversés : a = {a} est {signeA}, donc f(x) est {apres} à droite de la valeur qui annule." }] },
         ]
       },
       generer(opts) {
         opts = opts || {};
-        const t = tirerVariante(this.modele, opts);
+        const t = tirerVariante(this.modele, opts), v = t.V.cle, frac = v === "tab-fraction";
         let a, b, z;
-        if (t.V.cle === "entier") { a = nz(-5, 5); z = nz(-6, 6); b = -a * z; }
+        if (!frac) { a = nz(-5, 5); z = nz(-6, 6); b = -a * z; }
         else { do { a = nz(-5, 5); b = nz(-9, 9); } while (b % a === 0); z = -b / a; }
-        const op = choix([">", ">=", "<", "<="]);
-        const xs = [-INF, z, INF], sp = [Math.sign(-a), 0, Math.sign(a)], ss = [-Math.sign(a), Math.sign(a)];
-        const sol = ensembleSigne(xs, sp, ss, op), zT = fracTexte(-b, a);
-        return fabriquer(t.V, opts, {
-          f: affine(a, b), op: SYMB[op], z: zT, zHTML: fracHTML(-b, a), a: nombre(a),
-          regle: a > 0 ? " &gt; 0, l'expression est négative avant puis positive après" : " &lt; 0, l'expression est positive avant puis négative après",
-          sol: M.texteIntervalles(sol).replace(nombre(z), zT), large: op.length === 2 ? "large" : "stricte", crochet: op.length === 2 ? "fermé" : "ouvert",
-          explErr: a < 0 ? "a est négatif, l'ordre est inversé." : "regarde le signe de a."
-        }, { type: "intervalle", reponse: sol, erreurs: [ensembleSigne(xs, sp, ss, complement(op))] });
+        const zT = fracTexte(-b, a), zH = fracHTML(-b, a), plus = a > 0;
+        // résolution de ax + b = 0, ligne par ligne
+        let resol = affine(a, b) + " = 0<br>" + nombre(a).replace(/^1$/, "").replace(/^−1$/, "−") + "x = " + nombre(-b) +
+          " &nbsp;(on " + (b > 0 ? "soustrait " + nombre(b) : "ajoute " + nombre(-b)) + " aux deux membres)<br>";
+        if (a !== 1) resol += "x = " + zH + " &nbsp;(on divise les deux membres par " + nombre(a) + ")<br>";
+        const signes = plus ? ["−", "+"] : ["+", "−"];
+        const base = { f: affine(a, b), z: zT, zHTML: zH, a: nombre(a), resol: resol, signeA: plus ? "positif" : "négatif",
+                       avant: plus ? "négatif" : "positif", apres: plus ? "positif" : "négatif", signes: signes[0] + " 0 " + signes[1] };
+        const tabCorrige = { type: "signes", x: ["−∞", zH, "+∞"], signes: signes, zeros: [false, true, false] };
+        {
+          const sz = simplifier(-b, a), saisieZ = (sz[0] < 0 ? "-" : "") + Math.abs(sz[0]) + (sz[1] === 1 ? "" : "/" + sz[1]);
+          const err = [[-z, "Attention au signe : on résout " + affine(a, b) + " = 0, la solution est " + zT + "."]];
+          if (a !== 1 && a !== -1) err.push([-b * a, "Pour isoler x, on divise par " + nombre(a) + " (on ne multiplie pas)."]);
+          return fabriquer(t.V, opts, base, {
+            type: "etapes", touches: frac ? ["/"] : [],
+            parties: [{ titre: "", type: "nombre", reponse: z, erreurs: err.filter(function (e) { return !M.proche(e[0], z); }), aide: "La valeur à placer est la solution de l'équation " + affine(a, b) + " = 0." }],
+            tableauTrous: { x: ["−∞", 0, "+∞"], zeros: [false, true, false] }, signesAttendus: signes,
+            erreurs: [], erreursSignes: [[signes.slice().reverse().join(""), "Les signes sont inversés : a = " + nombre(a) + " est " + base.signeA + ", donc f(x) est " + base.apres + " à droite de " + zT + "."]],
+            aideSignes: "À droite de la valeur qui annule, f(x) a le signe de a ; à gauche, le signe contraire.",
+            saisieAttendue: saisieZ + "|" + signes.join(""), tableauCorrige: tabCorrige
+          });
+        }
       }
     },
     /* ---------- 8. Reconnaître une droite d'après son équation ---------- */

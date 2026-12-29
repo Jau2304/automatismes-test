@@ -456,8 +456,10 @@ const M = (function () {
        "expression"   une expression avec les lettres q.lettres (par défaut x),
                       q.forme facultative : "reduite", "developpee", "factorisee"
        "solutions"    une liste de nombres séparés par « ; »
-       "etapes"       plusieurs cases (q.parties, chacune avec son type : "nombre", "couple",
-                      "longueur"…), puis un choix (q.choix, q.reponse)
+       "etapes"       des cases (q.parties, chacune avec son type : "nombre", "couple",
+                      "longueur"…), puis, selon la question : un choix (q.choix, q.reponse),
+                      plusieurs réponses à cocher (q.multi, q.reponse = « a+b »), les signes
+                      d'un tableau à trous (q.tableauTrous, q.signesAttendus), ou rien
        "intervalle"   un intervalle ou une réunion d'intervalles ; q.souple = true :
                       les crochets aux bornes finies ne sont pas contrôlés
      Renvoie { valide: false, message } si la saisie ne peut pas être
@@ -482,7 +484,11 @@ const M = (function () {
   const SANS_CALCUL = "Donne directement le résultat, sans calcul.";
 
   function verifier(saisie, q) {
-    const brut = (saisie || "").trim();
+    // fractions, exposants et indices tapés dans des boîtes (saisie.js) : traduits en texte simple
+    const lue = SAISIE.lineariser(saisie);
+    if (lue.probleme) return { valide: false, message: lue.probleme };
+    saisie = lue.texte;
+    const brut = saisie.trim();
     if (!brut) return { valide: false, message: "Tape d'abord ta réponse." };
     const s = normaliser(brut);
     const lettres = q.lettres || ["x"];
@@ -554,10 +560,31 @@ const M = (function () {
       }
       const r = q.parties.map(function (pa, i) { return pa.type === "longueur" ? verifierLongueur(morceaux[i], pa) : verifier(morceaux[i], pa); });
       for (let i = 0; i < r.length; i++) if (!r[i].valide) return { valide: false, message: q.parties[i].titre + " : " + r[i].message };
-      const ch = morceaux[q.parties.length] || "";
-      if (q.choix.indexOf(ch) < 0) return { valide: false, message: "Choisis aussi une réponse sous les cases." };
+      const fin = morceaux.slice(q.parties.length).join("|"), casesOk = r.every(function (x) { return x.ok; });
+      // tableau à trous : les signes, dans l'ordre (« +−+ »)
+      if (q.tableauTrous) {
+        const sg = Array.from(fin);
+        if (sg.length !== q.signesAttendus.length || sg.some(function (c) { return c !== "+" && c !== "−"; })) {
+          return { valide: false, message: "Complète tous les signes du tableau (touche une case pour choisir + ou −)." };
+        }
+        const detail = sg.map(function (c, i) { return c === q.signesAttendus[i]; });
+        const signesOk = detail.every(Boolean);
+        return { valide: true, ok: casesOk && signesOk, parties: r, signesOk: signesOk, signes: fin, detailSignes: detail };
+      }
+      // pas de choix : seulement les cases
+      if (!q.choix || !q.choix.length) return { valide: true, ok: casesOk, parties: r };
+      // plusieurs réponses à cocher : « choix 1+choix 2 »
+      if (q.multi) {
+        const coches = fin ? fin.split("+") : [];
+        if (!coches.length || coches.some(function (c) { return q.choix.indexOf(c) < 0; })) return { valide: false, message: "Coche au moins une réponse." };
+        const att = q.reponse.split("+");
+        const choixOk = coches.length === att.length && att.every(function (c) { return coches.indexOf(c) >= 0; });
+        return { valide: true, ok: casesOk && choixOk, parties: r, choixOk: choixOk, choix: fin, coches: coches };
+      }
+      const ch = fin;
+      if (q.choix.indexOf(ch) < 0) return { valide: false, message: q.parties.length ? "Choisis aussi une réponse sous les cases." : "Choisis une réponse." };
       const choixOk = ch === q.reponse;
-      return { valide: true, ok: choixOk && r.every(function (x) { return x.ok; }), parties: r, choixOk: choixOk, choix: ch };
+      return { valide: true, ok: choixOk && casesOk, parties: r, choixOk: choixOk, choix: ch };
     }
 
     if (q.type === "deux") {

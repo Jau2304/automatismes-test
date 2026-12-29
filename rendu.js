@@ -14,8 +14,13 @@ function echapper(s) {
 
 function sansBalises(html) {
   return html
-    .replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "$1/$2")
-    .replace(/<sup>(.*?)<\/sup>/g, "^$1")
+    .replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, function (m, a, b) {
+      // numérateur ou dénominateur composé : entre parenthèses, (2x+1)/(x−3)
+      const p = function (h) { const x = h.replace(/<[^>]+>/g, ""); return /.[+−×-]/.test(x) ? "(" + h + ")" : h; };
+      return p(a) + "/" + p(b);
+    })
+    // exposant composé entre parenthèses : 0,5^(n−2), pas 0,5^n−2
+    .replace(/<sup>(.*?)<\/sup>/g, function (m, c) { return /.[+−-]/.test(c) && !/^\(.*\)$/.test(c) ? "^(" + c + ")" : "^" + c; })
     .replace(/<[^>]+>/g, "")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&");
 }
@@ -40,6 +45,7 @@ function preparerQuestion(q, theme, auto) {
   q.themeId = theme.id;
   q.saisie = "";
   // Réponse en deux cases (par ex. valeurs interdites, puis solutions)
+  if (q.type === "etapes" && q.tableauTrous) q.signesEleve = q.signesAttendus.map(function () { return ""; });
   if (q.type === "deux" || q.type === "code" || q.type === "etapes") { q.choisi = ""; q.saisies = q.parties.map(function () { return ""; }); q.actif = 0; }
   if (q.type === "nature") { q.saisies = [""]; q.actif = 0; q.nat = null; }
   q.reponseEleve = null;
@@ -55,7 +61,7 @@ function preparerQuestion(q, theme, auto) {
     if (typeof e[0] === "string") return e[0] !== q.reponse;
     return true;
   });
-  ["enonce", "reponseAffichee", "explication", "astuce", "consigne"].forEach(function (k) {
+  ["enonce", "reponseAffichee", "explication", "astuce", "attention", "consigne"].forEach(function (k) {
     if (typeof q[k] === "string") q[k] = italiqueX(q[k]);
   });
   q.erreurs.forEach(function (e) { e[1] = italiqueX(e[1]); });
@@ -65,17 +71,12 @@ function preparerQuestion(q, theme, auto) {
 // Touches spéciales : U = uₙ₊₁, u = uₙ (suites)
 const LIBELLE_TOUCHE = { U: "u<sub>n+1</sub>", u: "u<sub>n</sub>", x: '<span class="vx">x</span>' };
 
-function joli(saisie) {
-  // « ; » avant echapper() : sinon celui de « &lt; » serait espacé
-  return echapper(String(saisie).replace(/;/g, " ; ")).replace(/\*/g, "×").replace(/-/g, "−")
-    .replace(/=/g, " = ")
-    .replace(/\^(−?\d+|n|\([^)]*\))/g, "<sup>$1</sup>")
-    // lettres isolées seulement (pas dans un mot comme « géométrique »)
-    .replace(/(^|[^A-Za-zÀ-ÿ])([Uux])(?![A-Za-zÀ-ÿ])/g, function (m, avant, c) { return avant + LIBELLE_TOUCHE[c]; });
-}
+function joli(saisie) { return SAISIE.html(saisie); }
 
-// Ce que l'élève tape, mis en forme (dans un programme : tel quel)
-function afficherSaisie(q, s) { return q.type === "code" ? echapper(s || "") : joli(s || ""); }
+// Ce que l'élève est en train de taper : curseur (si la case est active) et boîtes visibles
+function afficherSaisie(q, s, curseur) {
+  return SAISIE.html(s, q.corrigee ? { simple: q.type === "code" } : { simple: q.type === "code", curseur: curseur, reperes: true });
+}
 
 // Réponse de l'élève mise en forme (deux cases : « Titre : … · Titre : … »)
 function joliReponse(q, saisie) {
@@ -84,15 +85,21 @@ function joliReponse(q, saisie) {
     return echapper(m[0]) + (m[0] !== q.choix[2] && m[1] ? ", raison " + joli(m[1]) : "");
   }
   if (q.type === "code") return String(saisie).split("|").map(function (x, i) { return (q.parties.length > 1 ? "case " + (i + 1) + "&nbsp;: " : "") + "<code>" + echapper(x) + "</code>"; }).join(" · ");
+  if (q.type === "choix") return italiqueX(echapper(saisie));
   if (q.type !== "deux" && q.type !== "etapes") return joli(saisie);
   const m = String(saisie).split("|");
-  if (q.type === "etapes") return q.parties.map(function (pa, i) { return echapper(pa.titre) + "&nbsp;: " + joli(m[i] || ""); }).concat([echapper(m[q.parties.length] || "")]).join(" · ");
+  if (q.type === "etapes") {
+    const fin = m.slice(q.parties.length).join("|");
+    const finTexte = q.tableauTrous ? "signes&nbsp;: " + echapper(Array.from(fin).join(" ")) : q.multi ? echapper(fin.split("+").join(", ")) : echapper(fin);
+    return q.parties.map(function (pa, i) { return echapper(pa.titre) + "&nbsp;: " + joli(m[i] || ""); }).concat(fin ? [finTexte] : []).join(" · ");
+  }
   return q.parties.map(function (pa, i) { return echapper(pa.titre) + "&nbsp;: " + joli(m[i] || ""); }).join(" · ");
 }
 
 function blocCorrection(q) {
   return '<div class="explication">' + q.explication + '</div>' +
     (q.tableauCorrige ? tableauHTML(q.tableauCorrige) : "") +
+    (q.attention ? '<div class="astuce attention"><strong>⚠️ Attention au zéro</strong><br>' + q.attention + '</div>' : "") +
     (q.astuce ? '<div class="astuce"><strong>🧮 Calcul sans calculatrice</strong><br>' + q.astuce + '</div>' : "") +
     '<button class="lien" data-action="fiche" data-auto="' + q.autoId + '">📘 Revoir la méthode</button>';
 }
@@ -101,7 +108,7 @@ function consigne(q) {
   if (q.consigne) return q.consigne;
   switch (q.type) {
     case "pourcentage": return "Réponse en %.";
-    case "fraction": return "Réponse sous forme d'entier ou de fraction irréductible (touche ÷ pour la barre de fraction).";
+    case "fraction": return "Réponse sous forme d'entier ou de fraction irréductible (touche fraction).";
     case "solutions": return "Sépare les solutions par « ; ».";
     case "expression": return q.egalite ? "Écris l'égalité complète." : "Utilise la touche x pour la lettre x.";
     case "intervalle": return "Réponse sous forme d'intervalle, par exemple [−2 ; 3] ou ]−∞ ; 4[ (∪ pour une réunion).";

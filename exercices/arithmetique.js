@@ -107,7 +107,7 @@ const AUTOS_ARITHMETIQUE = (function () {
         <p>Pour <strong>décomposer</strong> un nombre, on le divise par 2 tant que c'est possible, puis par 3, par 5, par 7…</p>
         <p class="exemple"><strong>Exemple</strong> : 360 = 2 × 180 = 2 × 2 × 90 = … = 2³ × 3² × 5</p>
         <p class="calcul"><strong>Au clavier</strong><br>
-          2³ × 3² × 5 s'écrit 2^3×3^2×5 (ou 2^3×3²×5).</p>
+          Pour 2³ × 3² × 5 : touche exposant (ou ²), puis on touche à droite pour sortir de l'exposant.</p>
         <p class="piege"><strong>Pièges</strong> : 1 n'est pas premier ; 91 = 7 × 13 et 51 = 3 × 17 ne sont pas premiers.</p>`,
       modele: {
         valeurs: {
@@ -123,12 +123,12 @@ const AUTOS_ARITHMETIQUE = (function () {
             erreurs: [{ si: "l'inverse", message: "{raison}." }] },
           { nom: "Décomposer un petit nombre", cle: "petit", poids: 8,
             enonces: ["Décomposer {N} en produit de facteurs premiers."], reponse: "{decomp}",
-            consigne: "Touche ^ pour les exposants (par exemple 2^3×5).",
+            consigne: "Touche exposant, par exemple 2<sup>3</sup> × 5.",
             corrige: "{N} = <strong>{decomp}</strong>.",
             erreurs: [] },
           { nom: "Décomposer un grand nombre", cle: "grand", poids: 3,
             enonces: ["Décomposer {N} en produit de facteurs premiers."], reponse: "{decomp}",
-            consigne: "Touche ^ pour les exposants (par exemple 2^3×5).",
+            consigne: "Touche exposant, par exemple 2<sup>3</sup> × 5.",
             corrige: "{N} = <strong>{decomp}</strong>.",
             erreurs: [] }
         ]

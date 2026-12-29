@@ -10,7 +10,7 @@
 
 const AUTOS_SECOND_DEGRE_TECHNO = (function () {
   const { entier, choix, nombre, melanger } = M;
-  const { tirerVariante, fabriquer, rel, poly, fonctionPoly, affine, nz, INF, CF, SVG_CF,
+  const { tirerVariante, fabriquer, rel, poly, termes, fonctionPoly, affine, nz, INF, CF, SVG_CF, F, fracHTML,
           ensembleSigne, complement, SYMB, substitution, valeursTermes, evalPoly } = OUTILS;
 
   // Un facteur (x − r), ou x si r = 0
@@ -25,7 +25,87 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
   function txt(x) { return x === -INF ? "−∞" : x === INF ? "+∞" : nombre(x); }
   function deuxRacines(m) { let r1, r2; do { r1 = nz(-m, m); r2 = nz(-m, m); } while (r1 === r2); return [r1, r2]; }
 
+  // Petite parabole pour une fiche (repère de −5 à 5), avec des points mis en valeur
+  function miniParabole(co, points, legende) {
+    const X = function (x) { return 48 + x * 9.2; }, Y = function (y) { return 48 - y * 9.2; };
+    let d = "";
+    for (let k = -50; k <= 50; k++) { const x = k / 10, y = evalPoly(co, x); if (Math.abs(y) <= 5.2) d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); }
+    const pts = (points || []).map(function (p) { return '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3.6" fill="#c0392b"/>'; }).join("");
+    return '<figure><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="0" y="0" width="96" height="96" fill="#fff" stroke="#d5dbe3"/>' +
+      '<line x1="2" y1="48" x2="94" y2="48" stroke="#6b7685"/><line x1="48" y1="2" x2="48" y2="94" stroke="#6b7685"/>' +
+      '<path d="' + d + '" fill="none" stroke="#1f4e79" stroke-width="2.4"/>' + pts + '</svg>' + legende + '</figure>';
+  }
+  // valeur tapée au clavier : « -5/2 », « 3 »
+  function saisieFraction(n, d) { const g = M.pgcd(Math.abs(n), Math.abs(d)) || 1; if (d < 0) { n = -n; d = -d; } n /= g; d /= g; return (n < 0 ? "-" : "") + Math.abs(n) + (d === 1 ? "" : "/" + d); }
+
   return [
+
+    /* ---------- 0. Identifier a, b et c ---------- */
+    {
+      id: "sdt-coefficients",
+      titre: "Identifier a, b et c",
+      fiche: `
+        <p>Une fonction polynôme de degré 2 s'écrit f(x) = <strong>ax² + bx + c</strong>, avec a ≠ 0. Les nombres a, b et c sont ses <strong>coefficients</strong>.</p>
+        <div class="formule">a devant x² · b devant x · c le nombre seul</div>
+        <p>On range d'abord les termes dans l'ordre x², puis x, puis le nombre seul. Chaque coefficient se lit <strong>avec son signe</strong>. Un terme absent a pour coefficient 0. Si f(x) est factorisée, on la développe d'abord.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f(x) = 4 − x² + 3x<br>
+          On range les termes : f(x) = −x² + 3x + 4.<br>
+          a = −1, b = 3 et c = 4.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : f(x) = x(x − 5)<br>
+          On développe : f(x) = x² − 5x.<br>
+          Il n'y a pas de nombre seul : a = 1, b = −5 et c = 0.</div>`,
+      modele: {
+        valeurs: {
+          coefs: { role: "a, b et c", liste: ["a parmi −3, −2, −1, 1, 2, 3, 4, 5", "b et c de −9 à 9, non nuls (sauf variante « terme absent »)"] }
+        },
+        calculs: ["lecture des coefficients, après avoir rangé ou développé"],
+        trous: { f: "l'expression de f", range: "la ligne où les termes sont rangés ou développés", a: "a", b: "b", c: "c" },
+        enonces: ["Soit f la fonction définie par f(x) = {f}. Donner les coefficients a, b et c de f(x) = ax² + bx + c."],
+        consigne: "Remplis les trois cases (un coefficient peut être 0, négatif ou une fraction).",
+        reponse: "a = {a} ; b = {b} ; c = {c}",
+        corrige: "{range}Donc a = <strong>{a}</strong>, b = <strong>{b}</strong> et c = <strong>{c}</strong>.",
+        variantes: [
+          { nom: "ax² + bx + c", cle: "standard", poids: 2 },
+          { nom: "Termes dans le désordre", cle: "desordre", poids: 3 },
+          { nom: "Un terme absent (b = 0 ou c = 0)", cle: "absent", poids: 3 },
+          { nom: "Coefficient fractionnaire (x²/2)", cle: "fraction" },
+          { nom: "Forme factorisée à développer", cle: "factorisee", poids: 2 }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        let a = choix([-3, -2, -1, 1, 2, 3, 4, 5]), b = nz(-9, 9), c = nz(-9, 9), f, range = "", aT, aS;
+        if (v === "standard") f = poly([c, b, a]);
+        else if (v === "desordre") {
+          f = choix([termes([[c, 0], [b, 1], [a, 2]]), termes([[b, 1], [a, 2], [c, 0]]), termes([[c, 0], [a, 2], [b, 1]])]);
+          range = "On range les termes : f(x) = " + poly([c, b, a]) + ".<br>";
+        } else if (v === "absent") {
+          if (Math.random() < 0.5) { b = 0; f = choix([termes([[c, 0], [a, 2]]), poly([c, 0, a])]); range = "Il n'y a pas de terme en x" + (f.indexOf("x²") > 1 ? " ; on range les termes : f(x) = " + poly([c, 0, a]) : "") + ".<br>"; }
+          else { c = 0; f = choix([termes([[b, 1], [a, 2]]), poly([0, b, a])]); range = "Il n'y a pas de nombre seul" + (f.indexOf("x²") > 1 ? " ; on range les termes : f(x) = " + poly([0, b, a]) : "") + ".<br>"; }
+        } else if (v === "fraction") {
+          const k = choix([2, 3, 4]), s = choix([1, -1]);
+          aT = (s < 0 ? "−" : "") + F(1, k); aS = (s < 0 ? "-" : "") + "1/" + k;
+          f = '<span class="nowrap">' + (s < 0 ? "−" : "") + F("x²", k) + (b < 0 ? " − " : " + ") + (Math.abs(b) === 1 ? "" : Math.abs(b)) + "x" + (c < 0 ? " − " : " + ") + Math.abs(c) + '</span>';
+          range = (s < 0 ? "−" : "") + F("x²", k) + " = " + aT + " x² : le coefficient de x² est une fraction.<br>";
+          a = s / k;
+        } else {
+          // x(x + k) ou (x − p)(x − q)
+          if (Math.random() < 0.4) { const k = nz(-9, 9); a = 1; b = k; c = 0; f = "x(" + affine(1, k) + ")"; }
+          else { let p, q; do { p = nz(-6, 6); q = nz(-6, 6); } while (p === q || p + q === 0); a = 1; b = -(p + q); c = p * q; f = "(" + affine(1, -p) + ")(" + affine(1, -q) + ")"; }
+          range = "On développe : f(x) = " + poly([c, b, a]) + (c === 0 ? " (pas de nombre seul)" : "") + ".<br>";
+        }
+        const ecr = function (n) { return nombre(n); };
+        const parties = [
+          { titre: "a", type: "nombre", reponse: a, erreurs: [[-a, "Le coefficient a se lit avec son signe."]], aide: "a est le nombre devant x²." },
+          { titre: "b", type: "nombre", reponse: b, erreurs: b ? [[-b, "Le coefficient b se lit avec son signe."]] : [[1, "Il n'y a pas de terme en x : b = 0."]], aide: "b est le nombre devant x (0 s'il n'y a pas de terme en x)." },
+          { titre: "c", type: "nombre", reponse: c, erreurs: c ? [[-c, "Le coefficient c se lit avec son signe."]] : [[1, "Il n'y a pas de nombre seul : c = 0."]], aide: "c est le nombre seul, sans x (0 s'il n'y en a pas)." }
+        ];
+        parties.forEach(function (p) { p.erreurs = p.erreurs.filter(function (e) { return !M.proche(e[0], p.reponse); }); });
+        return fabriquer(t.V, opts, { f: f, range: range, a: aT || ecr(a), b: ecr(b), c: ecr(c) },
+          { type: "etapes", parties: parties, choix: [], touches: v === "fraction" ? ["/"] : [], saisieAttendue: (aS || String(a)) + "|" + b + "|" + c });
+      }
+    },
 
     /* ---------- 1. Racines d'une forme factorisée ---------- */
     {
@@ -204,52 +284,176 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
     {
       id: "sdt-signe",
       titre: "Signe d'une forme factorisée",
-      fiche: `
+      get fiche() {
+        const tab = function (r1, r2, s) { return tableauHTML({ type: "signes", x: ["−∞", r1, r2, "+∞"], signes: s, zeros: [false, true, true, false] }); };
+        return `
         <div class="formule">a(x − x<sub>1</sub>)(x − x<sub>2</sub>) est du signe de a à l'extérieur des racines, et du signe contraire entre les racines</div>
-        <p>On lit les racines x<sub>1</sub> et x<sub>2</sub>, on les range dans l'ordre, on regarde le signe de a, puis on remplit le tableau de signes.</p>
-        <div class="exemple"><strong>Exemple 1</strong> : résoudre 2(x − 1)(x + 3) &lt; 0.<br>
-          Les racines sont −3 et 1.<br>
-          a = 2 est positif : le produit est positif à l'extérieur des racines et négatif entre elles.<br>
-          L'ensemble des solutions est ]−3 ; 1[.</div>
-        <div class="exemple"><strong>Exemple 2</strong> : résoudre −(x − 4)(x − 1) ≤ 0.<br>
-          Les racines sont 1 et 4.<br>
-          a = −1 est négatif : le produit est négatif à l'extérieur des racines et positif entre elles.<br>
-          L'ensemble des solutions est ]−∞ ; 1] ∪ [4 ; +∞[.</div>
-        <p class="calcul"><strong>Crochets</strong><br>
-          &lt; ou &gt; : crochets ouverts aux racines · ≤ ou ≥ : crochets fermés aux racines · toujours ouverts du côté de ∞.</p>`,
+        <p>On cherche les deux racines (les valeurs qui annulent chaque parenthèse), on les range dans l'ordre croissant dans la ligne des x, puis on regarde le signe de a.</p>
+        <div class="exemple"><strong>Exemple 1</strong> : f(x) = (x − 4)(x + 1)<br>
+          x − 4 = 0 donne x = 4 ; x + 1 = 0 donne x = −1.<br>
+          Rangées dans l'ordre : −1 puis 4.<br>
+          a = 1 est positif : f(x) est positif à l'extérieur des racines et négatif entre elles.` + tab("−1", "4", ["+", "−", "+"]) + `</div>
+        <div class="exemple"><strong>Exemple 2</strong> : f(x) = −2(x − 3)(x − 1)<br>
+          Les racines sont 3 et 1, rangées dans l'ordre : 1 puis 3.<br>
+          a = −2 est négatif : f(x) est négatif à l'extérieur des racines et positif entre elles.` + tab("1", "3", ["−", "+", "−"]) + `</div>
+        <div class="calcul"><strong>Résoudre une inéquation avec le tableau</strong><br>
+          −2(x − 3)(x − 1) ≤ 0 : on lit les intervalles où il y a « − », racines comprises. L'ensemble des solutions est ]−∞ ; 1] ∪ [3 ; +∞[.<br>
+          &lt; ou &gt; : crochets ouverts aux racines · ≤ ou ≥ : crochets fermés · toujours ouverts du côté de ∞.</div>`;
+      },
       modele: {
         valeurs: {
           racines: { role: "les racines", liste: ["entiers de −6 à 6, différents"] },
-          a: { role: "le coefficient a", liste: ["1 (variante 1)", "2, 3, 5 (variante 2)", "−1, −2, −3 (variante 3)"] },
-          op: { role: "symbole", liste: ["<", "≤", ">", "≥"] }
+          a: { role: "le coefficient a", liste: ["1 (variantes « a = 1 »)", "2, 3, 5 (variantes « a positif »)", "−1, −2, −3 (variantes « a négatif »)"] },
+          produit: { role: "variante produit : (ax + b)(cx + d)", liste: ["a et c parmi −3, −2, −1, 1, 2, 3", "b et d de −9 à 9 ; valeurs qui annulent différentes"] }
         },
         calculs: ["signe de a à l'extérieur des racines, signe contraire entre elles"],
-        trous: { f: "la forme factorisée", op: "le symbole", r1: "la plus petite racine", r2: "la plus grande", a: "a", signeA: "« positif » ou « négatif »", ext: "signe à l'extérieur", int: "signe entre les racines", sol: "l'ensemble des solutions" },
-        enonces: ["Résoudre l'inéquation {f}\u00a0{op}\u00a00."],
-        reponse: "{sol}",
-        corrige: "Les racines sont {r1} et {r2}.<br>a = {a} est {signeA} : le produit est {ext} à l'extérieur des racines et {int} entre elles.<br>L'ensemble des solutions est <strong>{sol}</strong>.",
-        erreurs: [{ si: "l'ensemble contraire", message: "C'est l'inverse : a = {a}, donc le produit est {ext} à l'extérieur des racines." },
-                  { si: "les racines de signe contraire", message: "Vérifie les racines : ce sont les valeurs qui annulent chaque parenthèse, {r1} et {r2}." }],
+        trous: { f: "la forme factorisée", lignes: "le calcul des racines", r1: "la plus petite racine", r2: "la plus grande", a: "a", signeA: "« positif » ou « négatif »", ext: "signe à l'extérieur", int: "signe entre les racines", signes: "les signes attendus" },
+        enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+        reponse: "valeurs {r1} et {r2} ; signes {signes}",
+        corrige: "{lignes}a = {a} est {signeA} : f(x) est {ext} à l'extérieur des racines et {int} entre elles.",
         variantes: [
-          { nom: "a = 1", cle: "unitaire", poids: 3 },
-          { nom: "a positif", cle: "positif", poids: 2 },
-          { nom: "a négatif", cle: "negatif", poids: 2 }
+          { nom: "Tableau à trous, a = 1", cle: "tab-unitaire", poids: 3,
+            enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+            consigne: "Tape les deux racines dans l'ordre croissant, puis touche chaque case de signe pour choisir + ou −.",
+            reponse: "valeurs {r1} et {r2} ; signes {signes}",
+            corrige: "{lignes}a = {a} est {signeA} : f(x) est {ext} à l'extérieur des racines et {int} entre elles.", erreurs: [] },
+          { nom: "Tableau à trous, a positif (a ≠ 1)", cle: "tab-positif", poids: 2,
+            enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+            consigne: "Tape les deux racines dans l'ordre croissant, puis touche chaque case de signe pour choisir + ou −.",
+            reponse: "valeurs {r1} et {r2} ; signes {signes}",
+            corrige: "{lignes}a = {a} est {signeA} : f(x) est {ext} à l'extérieur des racines et {int} entre elles.", erreurs: [] },
+          { nom: "Tableau à trous, a négatif", cle: "tab-negatif", poids: 2,
+            enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+            consigne: "Tape les deux racines dans l'ordre croissant, puis touche chaque case de signe pour choisir + ou −.",
+            reponse: "valeurs {r1} et {r2} ; signes {signes}",
+            corrige: "{lignes}a = {a} est {signeA} : f(x) est {ext} à l'extérieur des racines et {int} entre elles.", erreurs: [] },
+          { nom: "Tableau à trous, produit de deux facteurs affines", cle: "tab-produit", poids: 2,
+            enonces: ["Compléter le tableau de signes de f(x) = {f}."],
+            consigne: "Tape les deux valeurs qui annulent f(x), dans l'ordre croissant (une fraction si besoin), puis touche chaque case de signe pour choisir + ou −.",
+            reponse: "valeurs {r1} et {r2} ; signes {signes}",
+            corrige: "{lignes}", erreurs: [] }
+        ]
+      },
+      generer(opts) {
+        opts = opts || {};
+        const t = tirerVariante(this.modele, opts), v = t.V.cle.replace("tab-", "");
+        const mot = function (x) { return x > 0 ? "positif" : "négatif"; }, sgn = function (w) { return w > 0 ? "+" : "−"; };
+        const errs = function (r, autre, texte) {
+          const e = [[autre, "Range les deux valeurs dans l'ordre croissant : la plus petite à gauche."]];
+          if (!M.proche(-r, r) && !M.proche(-r, autre)) e.push([-r, "Attention au signe : " + texte + "."]);
+          return e;
+        };
+        if (v === "produit") {
+          // (ax + b)(cx + d), un facteur parfois écrit « d + cx »
+          let a, b, c, d;
+          do { a = choix([-3, -2, -1, 1, 2, 3]); b = entier(-9, 9); c = choix([-3, -2, -1, 1, 2, 3]); d = nz(-9, 9); }
+          while (b * c === a * d || (Math.abs(a) === 1 && Math.abs(c) === 1 && Math.random() < 0.5));
+          const z1 = -b / a, z2 = -d / c, f1 = affine(a, b), f2 = Math.random() < 0.3 ? termes([[d, 0], [c, 1]]) : affine(c, d);
+          const r1 = Math.min(z1, z2), r2 = Math.max(z1, z2), s = Math.sign(a * c);
+          const T = function (n, dd) { return fracHTML(n, dd); }, S = function (n, dd) { return saisieFraction(n, dd); };
+          const zT1 = T(-b, a), zT2 = T(-d, c), petit = z1 < z2;
+          const sg = [s, -s, s].map(sgn);
+          // ligne par ligne : chaque facteur, puis le produit sur chaque intervalle
+          const fs = [[f1, z1, Math.sign(a)], [f2, z2, Math.sign(c)]];
+          const iv = ["]−∞ ; " + (petit ? zT1 : zT2) + "[", "]" + (petit ? zT1 : zT2) + " ; " + (petit ? zT2 : zT1) + "[", "]" + (petit ? zT2 : zT1) + " ; +∞["];
+          const milieu = [r1 - 1, (r1 + r2) / 2, r2 + 1];
+          let lignes = f1 + " = 0 donne x = " + zT1 + " ; " + f2 + " = 0 donne x = " + zT2 + ".<br>";
+          lignes += "Chaque facteur a le signe de son coefficient de x après sa valeur d'annulation, le signe contraire avant.<br>";
+          milieu.forEach(function (x, k) {
+            const s1 = Math.sign(fs[0][2] * (x - fs[0][1])), s2 = Math.sign(fs[1][2] * (x - fs[1][1]));
+            lignes += "Sur " + iv[k] + " : " + f1 + " est " + mot(s1) + ", " + f2 + " est " + mot(s2) + ", donc f(x) est " + mot(s1 * s2) + ".<br>";
+          });
+          const base = { f: "(" + f1 + ")(" + f2 + ")", lignes: lignes, r1: petit ? zT1 : zT2, r2: petit ? zT2 : zT1, signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] };
+          const tx = function (x) { return x === z1 ? zT1 : zT2; };
+          return fabriquer(t.V, opts, base, {
+            type: "etapes", touches: ["/"],
+            parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: errs(r1, r2, "chaque facteur s'annule en la solution de « facteur = 0 »"), aide: "Les valeurs à placer sont les solutions de " + f1 + " = 0 et de " + f2 + " = 0." },
+                      { titre: "", type: "nombre", reponse: r2, erreurs: errs(r2, r1, "chaque facteur s'annule en la solution de « facteur = 0 »"), aide: "Les valeurs à placer sont les solutions de " + f1 + " = 0 et de " + f2 + " = 0." }],
+            tableauTrous: { x: ["−∞", 0, 1, "+∞"], zeros: [false, true, true, false] }, signesAttendus: sg, erreurs: [],
+            erreursSignes: [[sg.map(function (w) { return w === "+" ? "−" : "+"; }).join(""), "Les signes sont inversés : sur chaque intervalle, regarde le signe de chacun des deux facteurs, puis applique la règle des signes."]],
+            aideSignes: "Sur chaque intervalle, cherche le signe de chaque facteur, puis celui du produit (règle des signes).",
+            saisieAttendue: (petit ? S(-b, a) : S(-d, c)) + "|" + (petit ? S(-d, c) : S(-b, a)) + "|" + sg.join(""),
+            tableauCorrige: { type: "signes", x: ["−∞", tx(r1), tx(r2), "+∞"], signes: sg, zeros: [false, true, true, false] }
+          });
+        }
+        const a = v === "unitaire" ? 1 : v === "positif" ? choix([2, 3, 5]) : choix([-1, -2, -3]);
+        let p, q; do { p = entier(-6, 6); q = entier(-6, 6); } while (p === q);
+        const r1 = Math.min(p, q), r2 = Math.max(p, q), s = Math.sign(a);
+        const ligne = function (r) { return r === 0 ? "x = 0 donne x = 0" : affine(1, -r) + " = 0 donne x = " + nombre(r); };
+        const lignes = ligne(p) + " ; " + ligne(q) + ".<br>" + (p > q ? "Rangées dans l'ordre : " + nombre(r1) + " puis " + nombre(r2) + ".<br>" : "");
+        const sg = [s, -s, s].map(sgn);
+        const base = { f: fact(a, p, q), lignes: lignes, r1: nombre(r1), r2: nombre(r2), a: nombre(a), signeA: mot(s), ext: mot(s), int: mot(-s), signes: sg[0] + " 0 " + sg[1] + " 0 " + sg[2] };
+        const err = function (r, autre) { return errs(r, autre, (r === 0 ? "x" : affine(1, -r)) + " s'annule en " + nombre(r)); };
+        return fabriquer(t.V, opts, base, {
+          type: "etapes", parties: [{ titre: "", type: "nombre", reponse: r1, erreurs: err(r1, r2), aide: "Les valeurs à placer sont les racines, qui annulent chaque parenthèse." },
+                                    { titre: "", type: "nombre", reponse: r2, erreurs: err(r2, r1), aide: "Les valeurs à placer sont les racines, qui annulent chaque parenthèse." }],
+          tableauTrous: { x: ["−∞", 0, 1, "+∞"], zeros: [false, true, true, false] }, signesAttendus: sg, erreurs: [],
+          erreursSignes: [[sg.map(function (w) { return w === "+" ? "−" : "+"; }).join(""), "Les signes sont inversés : a = " + nombre(a) + " est " + mot(s) + ", donc f(x) est " + mot(s) + " à l'extérieur des racines."]],
+          aideSignes: "f(x) a le signe de a à l'extérieur des racines (aux deux bouts), et le signe contraire entre elles.",
+          saisieAttendue: r1 + "|" + r2 + "|" + sg.join(""),
+          tableauCorrige: { type: "signes", x: ["−∞", nombre(r1), nombre(r2), "+∞"], signes: sg, zeros: [false, true, true, false] }
+        });
+      }
+    },
+
+    /* ---------- 4 bis. Associer un tableau de signes à une expression ---------- */
+    {
+      id: "sdt-associer-tableau",
+      titre: "Associer un tableau de signes",
+      fiche: `
+        <p>Pour retrouver l'expression qui correspond à un tableau de signes, on contrôle deux choses :</p>
+        <p class="exemple">· les <strong>valeurs où f(x) s'annule</strong> (les 0 du tableau) : ce sont les racines ;<br>
+          · le <strong>signe aux deux bouts</strong> du tableau : c'est le signe de a (pour ax + b, c'est le signe à droite).</p>
+        <div class="exemple"><strong>Exemple 1</strong> : le tableau s'annule en −4 et 2, avec + 0 − 0 +.<br>
+          Les racines sont −4 et 2 : les parenthèses sont (x + 4) et (x − 2).<br>
+          Les bouts sont « + » : a est positif.<br>
+          L'expression est 5(x − 2)(x + 4), et pas −(x − 2)(x + 4) ni 5(x + 2)(x − 4).</div>
+        <div class="exemple"><strong>Exemple 2</strong> : le tableau s'annule en 2, avec + 0 −.<br>
+          La seule valeur d'annulation est 2 : c'est une expression ax + b, nulle en 2.<br>
+          Elle est négative à droite : a est négatif.<br>
+          L'expression est −2x + 4.</div>`,
+      modele: {
+        valeurs: {
+          produit: { role: "variante 1", liste: ["a(x − x₁)(x − x₂), a parmi −3, −2, −1, 1, 2, 3, 5", "racines entières de −5 à 5, non opposées"] },
+          affine: { role: "variante 2", liste: ["ax + b, a de −4 à 4, valeur d'annulation entière de −5 à 5, non nulle"] }
+        },
+        calculs: ["les trois autres expressions changent le signe de a, le signe des racines, ou les deux"],
+        trous: { rep: "la bonne expression", zeros: "les valeurs où f(x) s'annule", bouts: "le signe aux bouts (ou à droite)", signeA: "« positif » ou « négatif »" },
+        enonces: ["Voici le tableau de signes d'une fonction f définie sur ℝ. Parmi les expressions proposées, laquelle est f(x) ?"],
+        reponse: "{rep}",
+        variantes: [
+          { nom: "Produit de deux facteurs", cle: "produit", poids: 2,
+            corrige: "Le tableau s'annule en {zeros} : ce sont les racines.<br>Le signe aux deux bouts est « {bouts} » : a est {signeA}.<br>f(x) = <strong>{rep}</strong>",
+            erreurs: [{ si: "mauvais signe de a", message: "Les bonnes racines, mais regarde le signe aux deux bouts du tableau : il donne le signe de a." },
+                      { si: "racines opposées", message: "Le bon signe, mais vérifie les racines : x − p s'annule en p." },
+                      { si: "les deux", message: "Regarde où f(x) s'annule (les racines), puis le signe aux deux bouts (le signe de a)." }] },
+          { nom: "Expression ax + b", cle: "affine",
+            corrige: "Le tableau s'annule seulement en {zeros} : c'est une expression ax + b, nulle en {zeros}.<br>Le signe à droite est « {bouts} » : a est {signeA}.<br>f(x) = <strong>{rep}</strong>",
+            erreurs: [{ si: "mauvais signe de a", message: "La bonne valeur d'annulation, mais regarde le signe à droite : c'est le signe de a." },
+                      { si: "valeur d'annulation opposée", message: "Vérifie la valeur d'annulation : résous ax + b = 0." },
+                      { si: "les deux", message: "Regarde où f(x) s'annule, puis le signe à droite du tableau (signe de a)." }] }
         ]
       },
       generer(opts) {
         opts = opts || {};
         const t = tirerVariante(this.modele, opts), v = t.V.cle;
-        const a = v === "unitaire" ? 1 : v === "positif" ? choix([2, 3, 5]) : choix([-1, -2, -3]);
-        let p, q; do { p = entier(-6, 6); q = entier(-6, 6); } while (p === q);
-        const r1 = Math.min(p, q), r2 = Math.max(p, q), s = Math.sign(a);
-        const xs = [-INF, r1, r2, INF], ss = [s, -s, s], sp = [s, 0, 0, s], op = choix(["<", "<=", ">", ">="]);
-        const sol = ensembleSigne(xs, sp, ss, op);
-        const faux = r1 === -r2 ? null : ensembleSigne([-INF, -r2, -r1, INF], sp, ss, op);
-        const mot = function (x) { return x > 0 ? "positif" : "négatif"; };
-        return fabriquer(t.V, opts, { f: fact(a, p, q), op: op[0] === "<" ? op.replace("<=", "≤").replace("<", "&lt;") : op.replace(">=", "≥").replace(">", "&gt;"),
-            r1: nombre(r1), r2: nombre(r2), a: nombre(a), signeA: mot(s), ext: mot(s), int: mot(-s), sol: M.texteIntervalles(sol) },
-          { type: "intervalle", reponse: sol, erreurs: [ensembleSigne(xs, sp, ss, complement(op)), faux],
-            tableauCorrige: { type: "signes", x: xs.map(txt), signes: ss.map(function (w) { return w > 0 ? "+" : "−"; }), zeros: [false, true, true, false] } });
+        let liste, tab, zeros, a;
+        if (v === "produit") {
+          let p, q; a = choix([-3, -2, -1, 1, 2, 3, 5]);
+          do { p = nz(-5, 5); q = nz(-5, 5); } while (p >= q || p === -q);
+          liste = [[a, p, q], [-a, p, q], [a, -p, -q], [-a, -p, -q]].map(function (e) { return fact(e[0], e[1], e[2]); });
+          const s = Math.sign(a), sg = [s, -s, s].map(function (w) { return w > 0 ? "+" : "−"; });
+          tab = { type: "signes", x: ["−∞", nombre(p), nombre(q), "+∞"], signes: sg, zeros: [false, true, true, false] };
+          zeros = nombre(p) + " et " + nombre(q);
+        } else {
+          a = nz(-4, 4); const z = nz(-5, 5);
+          liste = [affine(a, -a * z), affine(-a, a * z), affine(a, a * z), affine(-a, -a * z)];
+          const sg = a > 0 ? ["−", "+"] : ["+", "−"];
+          tab = { type: "signes", x: ["−∞", nombre(z), "+∞"], signes: sg, zeros: [false, true, false] };
+          zeros = nombre(z);
+        }
+        return fabriquer(t.V, opts, { rep: liste[0], zeros: zeros, bouts: a > 0 ? "+" : "−", signeA: a > 0 ? "positif" : "négatif" },
+          { tableau: tab, type: "choix", choix: melanger(liste), reponse: liste[0], saisieAttendue: liste[0], erreurs: liste.slice(1) });
       }
     },
 
@@ -257,32 +461,49 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
     {
       id: "sdt-parabole",
       titre: "Reconnaître une parabole",
-      fiche: `
-        <p>La courbe d'une fonction polynôme de degré 2 est une <strong>parabole</strong>. On la reconnaît avec deux informations :</p>
-        <p class="exemple">· le signe de a : si a &gt; 0, la parabole est tournée vers le <strong>haut</strong> ; si a &lt; 0, vers le <strong>bas</strong> ;<br>
-          · pour f(x) = ax² + c : le <strong>sommet</strong> est le point (0 ; c) ;<br>
-          · pour f(x) = a(x − x<sub>1</sub>)(x − x<sub>2</sub>) : la courbe coupe l'axe des abscisses en x<sub>1</sub> et x<sub>2</sub>.</p>
-        <div class="exemple"><strong>Exemple 1</strong> : une parabole tournée vers le bas, de sommet (0 ; 3).<br>
-          a est négatif et c = 3 : elle peut représenter f(x) = −2x² + 3.</div>
-        <div class="exemple"><strong>Exemple 2</strong> : une parabole tournée vers le haut, qui coupe l'axe des abscisses en −1 et 3.<br>
-          a est positif et les racines sont −1 et 3 : elle peut représenter f(x) = (x + 1)(x − 3).</div>`,
+      get fiche() {
+        return `
+        <p>La courbe d'une fonction polynôme de degré 2 est une <strong>parabole</strong>. Trois informations se lisent sur elle.</p>
+        <p><strong>1. Le signe de a donne le sens de la parabole.</strong> Si a &gt; 0, elle est tournée vers le haut ; si a &lt; 0, vers le bas. C'est vrai pour toutes les écritures de f(x).</p>
+        <div class="mini-courbes">` + miniParabole([-2, 0, 1], [], "a &gt; 0") + miniParabole([2, 0, -1], [], "a &lt; 0") + `</div>
+        <p><strong>2. Le nombre c donne l'intersection avec l'axe des ordonnées.</strong> Pour f(x) = ax² + bx + c, on a f(0) = c : la parabole coupe l'axe des ordonnées au point (0 ; c). Pour f(x) = ax² + c, ce point est aussi le sommet.</p>
+        <div class="mini-courbes">` + miniParabole([-3, -2, 1], [[0, -3]], "x² − 2x − 3") + miniParabole([2, 0, -1], [[0, 2]], "−x² + 2") + `</div>
+        <p><strong>3. Les racines donnent les intersections avec l'axe des abscisses.</strong> Pour f(x) = a(x − x<sub>1</sub>)(x − x<sub>2</sub>), la parabole coupe l'axe des abscisses en x<sub>1</sub> et en x<sub>2</sub>. C'est l'information utile pour une forme factorisée.</p>
+        <div class="mini-courbes">` + miniParabole([-3, -2, 1], [[-1, 0], [3, 0]], "(x + 1)(x − 3)") + `</div>
+        <div class="calcul"><strong>Stratégie</strong><br>
+          On regarde d'abord le sens de la parabole (signe de a). Puis : avec une forme développée, le point d'intersection avec l'axe des ordonnées (c) ; avec une forme factorisée, les points d'intersection avec l'axe des abscisses (les racines).</div>
+        <div class="exemple"><strong>Exemple 1</strong> : la parabole est tournée vers le bas et coupe l'axe des ordonnées au point (0 ; 3). On hésite entre x² + 3, −x² + 3, x² − 3 et −x² − 3.<br>
+          Tournée vers le bas : a est négatif.<br>
+          Elle coupe l'axe des ordonnées en (0 ; 3) : c = 3.<br>
+          Donc f(x) = −x² + 3.</div>
+        <div class="exemple"><strong>Exemple 2</strong> : la parabole est tournée vers le haut et coupe l'axe des abscisses en −1 et 3. On hésite entre (x + 1)(x − 3), (x − 1)(x + 3), −(x + 1)(x − 3) et −(x − 1)(x + 3).<br>
+          Tournée vers le haut : a est positif.<br>
+          Ses racines sont −1 et 3 : les parenthèses sont x + 1 et x − 3.<br>
+          Donc f(x) = (x + 1)(x − 3).</div>`;
+      },
       modele: {
         valeurs: {
-          carre: { role: "variante 1 : f(x) = ax² + c", liste: ["a parmi 1, 2, −1, −2", "c de −4 à 4, non nul"] },
-          factorisee: { role: "variante 2 : f(x) = a(x − x₁)(x − x₂)", liste: ["racines entières de −4 à 4, non opposées", "sommet visible dans le cadre"] }
+          carre: { role: "variante ax² + c", liste: ["a parmi 1, 2, −1, −2", "c de −4 à 4, non nul"] },
+          developpee: { role: "variante ax² + bx + c", liste: ["a parmi 1, −1, 2, −2 ; b non nul", "c de −4 à 4, non nul ; sommet dans le cadre"] },
+          factorisee: { role: "variante a(x − x₁)(x − x₂)", liste: ["racines entières de −4 à 4, non opposées", "sommet visible dans le cadre"] }
         },
         calculs: ["les trois autres expressions proposées changent le signe de a, le signe de c (ou des racines), ou les deux"],
-        trous: { intro: "« On a tracé la parabole… »", rep: "la bonne expression", haut: "« le haut » ou « le bas »", signeA: "« positif » ou « négatif »", c: "l'ordonnée du sommet", r1: "première racine", r2: "seconde racine" },
+        trous: { rep: "la bonne expression", haut: "« le haut » ou « le bas »", signeA: "« positif » ou « négatif »", c: "c", r1: "première racine", r2: "seconde racine" },
         enonces: ["La parabole " + CF + " ci-dessous représente une fonction f. Quelle est l'expression de f(x) ?"],
         reponse: "{rep}",
         variantes: [
           { nom: "ax² + c", cle: "carre",
-            corrige: "La parabole est tournée vers {haut}, donc a est {signeA}.<br>Son sommet est le point (0 ; {c}), donc c = {c}.<br>f(x) = <strong>{rep}</strong>",
+            corrige: "La parabole est tournée vers {haut} : a est {signeA}.<br>Elle coupe l'axe des ordonnées au point (0 ; {c}) : c = {c}.<br>f(x) = <strong>{rep}</strong>",
             erreurs: [{ si: "mauvais signe de a", message: "La parabole est tournée vers {haut} : a est {signeA}." },
-                      { si: "mauvais signe de c", message: "Le sommet de la parabole a pour ordonnée {c} : c'est la valeur de c." },
-                      { si: "mauvais signes de a et de c", message: "Regarde vers où la parabole est tournée (signe de a), puis l'ordonnée de son sommet (valeur de c)." }] },
-          { nom: "a(x − x₁)(x − x₂)", cle: "factorisee",
-            corrige: "La parabole est tournée vers {haut}, donc a est {signeA}.<br>Elle coupe l'axe des abscisses en {r1} et {r2} : ce sont les racines.<br>f(x) = <strong>{rep}</strong>",
+                      { si: "mauvais signe de c", message: "La parabole coupe l'axe des ordonnées au point (0 ; {c}) : c'est la valeur de c." },
+                      { si: "mauvais signes de a et de c", message: "Regarde vers où la parabole est tournée (signe de a), puis où elle coupe l'axe des ordonnées (valeur de c)." }] },
+          { nom: "ax² + bx + c", cle: "developpee", poids: 2,
+            corrige: "La parabole est tournée vers {haut} : a est {signeA}.<br>Elle coupe l'axe des ordonnées au point (0 ; {c}) : c = {c}.<br>f(x) = <strong>{rep}</strong>",
+            erreurs: [{ si: "mauvais signe de a", message: "La parabole est tournée vers {haut} : a est {signeA}." },
+                      { si: "mauvais signe de c", message: "La parabole coupe l'axe des ordonnées au point (0 ; {c}) : f(0) = c, donc c = {c}." },
+                      { si: "mauvais signes de a et de c", message: "Regarde vers où la parabole est tournée (signe de a), puis où elle coupe l'axe des ordonnées (valeur de c)." }] },
+          { nom: "a(x − x₁)(x − x₂)", cle: "factorisee", poids: 2,
+            corrige: "La parabole est tournée vers {haut} : a est {signeA}.<br>Elle coupe l'axe des abscisses en {r1} et {r2} : ce sont les racines.<br>f(x) = <strong>{rep}</strong>",
             erreurs: [{ si: "mauvais signe de a", message: "La parabole est tournée vers {haut} : a est {signeA}." },
                       { si: "racines opposées", message: "Attention au signe : x − x<sub>1</sub> s'annule en x<sub>1</sub>. Les racines sont {r1} et {r2}." },
                       { si: "mauvais signe de a et racines opposées", message: "Regarde vers où la parabole est tournée (signe de a), puis où elle coupe l'axe des abscisses (racines {r1} et {r2})." }] }
@@ -297,6 +518,13 @@ const AUTOS_SECOND_DEGRE_TECHNO = (function () {
           do { c = nz(-4, 4); } while (Math.abs(c) === 4 && c * a > 0);   // sommet près du bord : parabole trop petite
           co = [c, 0, a];
           liste = [[a, c], [-a, c], [a, -c], [-a, -c]].map(function (e) { return poly([e[1], 0, e[0]]); });
+          vals = { c: nombre(c) };
+        } else if (v === "developpee") {
+          let b, c, h, k;
+          do { a = choix([1, -1, 2, -2]); h = choix([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]); b = -2 * a * h; c = nz(-4, 4); k = c - a * h * h; }
+          while (!Number.isInteger(b) || Math.abs(k) > 4.5 || Math.abs(k - c) < 0.9 || Math.abs(a * 9 + Math.abs(b) * 3) < 3);
+          co = [c, b, a];
+          liste = [[a, c], [-a, c], [a, -c], [-a, -c]].map(function (e) { return poly([e[1], b, e[0]]); });
           vals = { c: nombre(c) };
         } else {
           let r1, r2, h;

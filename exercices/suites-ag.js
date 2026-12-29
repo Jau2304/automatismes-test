@@ -123,7 +123,7 @@ const AUTOS_SUITES_ARITH = (function () {
         trous: { debut: "le terme connu", r: "la raison", forme: "la formule appliquée", rep: "u_n réduit" },
         enonces: ["La suite (u<sub>n</sub>) est arithmétique, avec {debut} et de raison {r}. Exprimer u<sub>n</sub> en fonction de n."],
         reponse: "u<sub>n</sub> = {rep}",
-        consigne: "Écris u_n en fonction de n (touche u pour commencer).",
+        consigne: "Écris u_n en fonction de n (commence par u_n =).",
         corrige: "{forme}, soit <strong>u<sub>n</sub> = {rep}</strong>.",
         variantes: [
           { nom: "Depuis u_0", cle: "u0", poids: 4,
@@ -488,13 +488,13 @@ const AUTOS_SUITES_GEO = (function () {
         if (v === "raison") {
           return fabriquer(t.V, opts, { situation: situation, question: "La suite (u<sub>n</sub>) est géométrique : quelle est sa raison ?", r: nombre(q),
               calcul: (hausse ? "Augmenter" : "Diminuer") + " de " + pc(p) + ", c'est multiplier par 1 " + (hausse ? "+" : "−") + " " + nombre(p / 100) + ", donc q" },
-            { type: "nombre", reponse: q, erreurs: [p, arrondi((hausse ? 1 : -1) * p / 100)] });
+            { type: "nombre", reponse: q, zero: { t: p, forme: "cm", baisse: !hausse }, erreurs: [p, arrondi((hausse ? 1 : -1) * p / 100)] });
         }
         const n = q === 1.02 || q === 1.05 ? 1 : entier(1, 3), un = arrondi(u0 * Math.pow(q, n), 6);
         if (n > 1 && !Number.isInteger(un * 100)) return this.generer(opts);
         return fabriquer(t.V, opts, { situation: situation, question: "Que vaut u<sub>" + n + "</sub> ?", r: nombre(un),
             calcul: "u<sub>" + n + "</sub> = u<sub>0</sub> × q" + (n > 1 ? sup(n) : "") + " = " + nombre(u0) + " × " + nombre(q) + (n > 1 ? sup(n) : "") },
-          { type: "nombre", reponse: un, erreurs: [arrondi(u0 + n * q, 6)] });
+          { type: "nombre", reponse: un, zero: { t: p, forme: "cm", baisse: !hausse }, erreurs: [arrondi(u0 + n * q, 6)] });
       }
     },
 
@@ -508,7 +508,7 @@ const AUTOS_SUITES_GEO = (function () {
         <p><strong>Stratégie</strong> : on remplace par les valeurs connues. Seule la raison est à la puissance.</p>
         <div class="exemple"><strong>Exemple 1</strong> : u<sub>0</sub> = 4 et q = 3, donc u<sub>n</sub> = 4 × 3<sup>n</sup>.</div>
         <div class="exemple"><strong>Exemple 2</strong> : u<sub>2</sub> = 5 et q = 2, donc u<sub>n</sub> = 5 × 2<sup>n−2</sup>.</div>
-        <p class="calcul"><strong>Au clavier</strong> : 4 × 3<sup>n</sup> s'écrit 4×3^n, et 2<sup>n−2</sup> s'écrit 2^(n−2).</p>`,
+        <p class="calcul"><strong>Au clavier</strong> : la touche exposant ouvre une petite case. Pour 2<sup>n−2</sup>, on y tape tout l'exposant, n − 2, puis on touche à droite pour en sortir.</p>`,
       modele: {
         valeurs: {
           termes: { role: "terme connu", liste: ["u_0 (variante 1), u_1 (variante 2) ou u_p avec p de 2 à 4 (variante 3) ; valeur de 1 à 10 (parfois négative)"] },
@@ -518,7 +518,7 @@ const AUTOS_SUITES_GEO = (function () {
         trous: { debut: "le terme connu", q: "la raison", forme: "la formule", rep: "u_n" },
         enonces: ["La suite (u<sub>n</sub>) est géométrique, avec {debut} et de raison {q}. Exprimer u<sub>n</sub> en fonction de n."],
         reponse: "u<sub>n</sub> = {rep}",
-        consigne: "Écris u_n en fonction de n (touche ^ pour la puissance).",
+        consigne: "Écris u_n en fonction de n (touche exposant pour la puissance).",
         corrige: "{forme} = <strong>{rep}</strong>.",
         variantes: [
           { nom: "Depuis u_0", cle: "u0", poids: 4,
@@ -663,8 +663,8 @@ const AUTOS_SUITES_GEO = (function () {
         <p class="calcul"><strong>Compter les termes</strong> : de 1 à q<sup>n</sup>, il y a n + 1 termes.</p>`,
       modele: {
         valeurs: {
-          puissances: { role: "variante 1", liste: ["q = 2 avec n de 3 à 9, ou q = 3 avec n de 2 à 5"] },
-          suite: { role: "variantes 2 et 3", liste: ["premier terme de 1 à 5, q = 2 (4 à 8 termes) ou q = 3 (3 à 5 termes), ou 64 + 32 + … (q = 0,5)"] }
+          puissances: { role: "variante 1", liste: ["q = 2 avec n de 4 à 9, ou q = 3 avec n de 4 à 5"] },
+          suite: { role: "variantes 2 et 3", liste: ["premier terme de 1 à 5, q = 2 (5 à 8 termes) ou q = 3 (5 ou 6 termes, jamais plus de 3⁶), ou 64 + 32 + … (q = 0,5, 5 à 7 termes)"] }
         },
         calculs: ["S = premier × (1 − q^nombre de termes) ÷ (1 − q)"],
         trous: { enonce: "l'énoncé", calcul: "le calcul", r: "le résultat", nb: "nombre de termes" },
@@ -682,27 +682,30 @@ const AUTOS_SUITES_GEO = (function () {
       generer(opts) {
         opts = opts || {};
         const t = tirerVariante(this.modele, opts), v = t.V.cle;
+        // puissances de 3 : on les retrouve à partir de 3⁴ = 81
+        const trois = function (q, nb) { return q === 3 ? "3" + sup(nb) + " = 81 × " + (nb === 5 ? "3 = 243" : "9 = 729") + ". " : ""; };
         const somme = function (a, q, nb) { return arrondi(a * (1 - Math.pow(q, nb)) / (1 - q), 9); };
         if (v === "puissances") {
-          const q = choix([2, 2, 3]), n = q === 2 ? entier(3, 9) : entier(2, 5), S = somme(1, q, n + 1);
+          const q = choix([2, 2, 3]), n = q === 2 ? entier(4, 9) : entier(4, 5), S = somme(1, q, n + 1);
           return fabriquer(t.V, opts, { enonce: "Calculer la somme 1 + " + q + " + " + q * q + " + … + " + q + sup(n) + ".", nb: String(n + 1), r: nombre(S),
-              calcul: F("1 − " + q + sup(n + 1), "1 − " + q) + " = " + F(nombre(1 - Math.pow(q, n + 1)), nombre(1 - q)) },
+              calcul: trois(q, n + 1) + "S = " + F("1 − " + q + sup(n + 1), "1 − " + q) + " = " + F(nombre(1 - Math.pow(q, n + 1)), nombre(1 - q)) },
             { type: "nombre", reponse: S, erreurs: [somme(1, q, n)] });
         }
+        // toujours au moins 5 termes : les trois premiers et le dernier sont écrits (jamais 3 + 9 + 27 + … + 27)
         let a, q, nb;
-        if (Math.random() < 0.25) { a = choix([64, 128]); q = 0.5; nb = entier(4, 7); }
-        else { q = choix([2, 2, 3]); a = entier(1, 5); nb = q === 2 ? entier(4, 8) : entier(3, 5); }
+        if (Math.random() < 0.25) { a = choix([64, 128]); q = 0.5; nb = entier(5, 7); }
+        else { q = choix([2, 2, 3]); nb = q === 2 ? entier(5, 8) : entier(5, 6); a = entier(1, nb === 6 && q === 3 ? 3 : 5); }
         const S = somme(a, q, nb), der = arrondi(a * Math.pow(q, nb - 1), 9);
         if (v === "suite") {
           const p = entier(0, 3), c = arrondi(a / Math.pow(q, p), 9);
           if (!Number.isInteger(c)) return this.generer(opts);
           const m = p + nb - 1;
           return fabriquer(t.V, opts, { enonce: "La suite (u<sub>n</sub>) est géométrique de premier terme u<sub>0</sub> = " + nombre(c) + " et de raison " + nombre(q) + ". Calculer u<sub>" + p + "</sub> + u<sub>" + (p + 1) + "</sub> + … + u<sub>" + m + "</sub>.", nb: String(nb), r: nombre(S),
-              calcul: (p ? "u<sub>" + p + "</sub> = " + nombre(c) + " × " + nombre(q) + sup(p) + " = " + nombre(a) + " ; " : "") + "il y a " + m + " − " + p + " + 1 = " + nb + " termes. S = " + nombre(a) + " × " + F("1 − " + nombre(q) + sup(nb), "1 − " + nombre(q)) },
+              calcul: (p ? "u<sub>" + p + "</sub> = " + nombre(c) + " × " + nombre(q) + sup(p) + " = " + nombre(a) + " ; " : "") + "il y a " + m + " − " + p + " + 1 = " + nb + " termes. " + trois(q, nb) + "S = " + nombre(a) + " × " + F("1 − " + nombre(q) + sup(nb), "1 − " + nombre(q)) },
             { type: "nombre", reponse: S, erreurs: [somme(a, q, nb - 1)] });
         }
         return fabriquer(t.V, opts, { enonce: "Calculer la somme " + [0, 1, 2].map(function (k) { return nombre(arrondi(a * Math.pow(q, k), 9)); }).join(" + ") + " + … + " + nombre(der) + ".", nb: String(nb), r: nombre(S),
-            calcul: "On multiplie par " + nombre(q) + " à chaque fois : suite géométrique de raison " + nombre(q) + ". " + nombre(der) + " = " + nombre(a) + " × " + nombre(q) + sup(nb - 1) + ", donc il y a " + nb + " termes. S = " + nombre(a) + " × " + F("1 − " + nombre(q) + sup(nb), "1 − " + nombre(q)) },
+            calcul: "On multiplie par " + nombre(q) + " à chaque fois : suite géométrique de raison " + nombre(q) + ". " + nombre(der) + " = " + nombre(a) + " × " + nombre(q) + sup(nb - 1) + ", donc il y a " + nb + " termes. " + trois(q, nb) + "S = " + nombre(a) + " × " + F("1 − " + nombre(q) + sup(nb), "1 − " + nombre(q)) },
           { type: "nombre", reponse: S, erreurs: [somme(a, q, nb - 1)] });
       }
     }

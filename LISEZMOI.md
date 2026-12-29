@@ -14,6 +14,7 @@ La progression de chaque élève est enregistrée sur son propre téléphone
 | `rendu.js` | Mise en page d'une question (énoncé, graphique, tableau, corrigé), commune à l'app et à la page de relecture |
 | `relecture.html` | Page de relecture pour le professeur (non reliée à l'app des élèves) |
 | `app.js` | Fonctionnement : écrans, séries, sauvegarde, stats, mises à jour |
+| `saisie.js` | Champ de réponse : boîtes (fraction, exposant, indice), curseur |
 | `maths.js` | Lecture et vérification des réponses, mise en forme des nombres |
 | `style.css` | Apparence |
 | `version.json` | Ne plus y toucher : il sert seulement aux téléphones restés en v0.11 ou avant, pour qu'ils voient le bandeau de mise à jour |
@@ -27,6 +28,8 @@ La progression de chaque élève est enregistrée sur son propre téléphone
 | `outils.js` | Outils communs (tirage des variantes, remplissage des modèles, courbes, intervalles…) |
 | `proportions.js`, `evolutions.js`, `calcul-numerique.js`, `calcul-litteral.js`, `fonctions.js`, `fonctions-affines.js`, `suites.js` | Les automatismes de la banque, utilisés par la 1re STMG (et en partie par la 1re Spé) |
 | `nombres.js`, `algebre.js`, `second-degre.js`, `suites-ag.js`, `derivation.js` | Les automatismes ajoutés pour la 1re Spé (v0.9) |
+| `systemes.js` | Les systèmes de deux équations (v0.12.3, 2de) |
+| `probabilites.js` | Les probabilités de seconde, sans probabilités conditionnelles (v0.12.4, 1re STMG et 1re spé) |
 | `second-degre-techno.js` | Le second degré de la 1re STMG (v0.12.2), sans discriminant ni formule du sommet |
 | `ensembles.js`, `arithmetique.js`, `racines.js`, `ensembles-nombres.js`, `reperage.js` | Les automatismes ajoutés pour la Seconde (v0.10), qui utilise aussi des automatismes des autres fichiers |
 | `classes.js` | **Les classes** (1re STMG, 1re Spé maths, 2de) : pour chacune, ses thèmes et les automatismes qu'elle prend dans la banque |
@@ -92,10 +95,20 @@ Leur progression est conservée.
 - Changer l'identifiant (`id`) d'une classe, d'un thème ou d'un automatisme existant
   (sauf en le déclarant dans `RENOMMAGES`, voir plus bas), ou le nom de code (`cle`) d'une variante.
 
+## Saisie (v0.12.6)
+
+- **Touche fraction** : deux cases vides, numérateur puis dénominateur. **Touche /** : division écrite en ligne (3/4 est accepté comme fraction).
+- **Touche exposant** : une boîte en hauteur ; **touche u indice** (suites) : une boîte en bas.
+- **Toucher la réponse** place le curseur. Toucher juste à droite d'un exposant ou d'une fraction en fait sortir.
+- Sur ordinateur, les flèches du clavier déplacent le curseur.
+- **⌫** efface avant le curseur ; une boîte ne disparaît que lorsqu'elle est vide.
+- Une boîte vide est signalée sans compter la réponse fausse. Le code est dans `saisie.js`.
+- Dans un programme Python, pas de boîtes : seulement le curseur.
+
 ## Formats de réponse
 
 - **Nombre, fraction, pourcentage** : clavier habituel.
-- **Expression** (touche x en italique, distincte du ×) ; la touche ^ apparaît quand il faut une puissance (2^n).
+- **Expression** (touche x en italique, distincte du ×) ; les fractions et les puissances se tapent dans des boîtes (voir « Saisie »).
 - **Égalité complète** : pour les équations de droites et de tangentes (touches y et =)
   et pour les suites (touches uₙ₊₁, uₙ et =). Si l'élève oublie « y = », on le lui demande
   sans compter la réponse fausse.
@@ -106,6 +119,7 @@ Leur progression est conservée.
 - **Solutions avec √** (par ex. x² = 12) : chaque solution peut s'écrire avec √, la forme simplifiée est exigée (2√3).
 - **Deux cases** (équations avec quotients) : une case pour les valeurs interdites, une pour les solutions ; l'élève touche une case pour la remplir. La question est juste si les deux cases le sont.
 - **Réponse en étapes** : une ou plusieurs cases (nombre, coordonnées ou longueur), puis un choix ; la question est juste si tout l'est. Pour une longueur, √20 et 2√5 sont acceptés, pas une valeur approchée.
+  Variantes (v0.12.3) : sans choix (seulement des cases) ; plusieurs réponses à cocher (`multi`, avec une case exclusive « aucun… ») ; tableau de signes à trous (`tableauTrous` : valeurs à taper, signes + ou − à toucher).
 - **Inégalité** (lire un intervalle) : x > 3, 3 < x, −2 ≤ x < 5, et « ou » pour une réunion ; toute écriture juste est acceptée.
 - **Nature d'une suite** : trois boutons ; « arithmétique » ou « géométrique » fait apparaître une case pour la raison.
 - **Programme Python à trous** : jusqu'à trois cases dans le code ; chaque case est comparée en valeur (u = u + 3 et u = 3 + u sont acceptés) ; pour une condition de boucle, le symbole est contrôlé.
@@ -194,13 +208,6 @@ relecture affiche la part de chaque automatisme dans les thèmes qui l'utilisent
 aléatoire : 10 questions tirées dans cette liste, corrigées une par une, sans tenir compte
 des interrupteurs. `REVISION: null` la retire.
 
-`visibleDes: "2027-01-08"` (facultatif) : le bouton n'apparaît qu'à partir de ce jour à
-minuit, d'après la date du téléphone, sans nouvelle publication. Dans la version de test,
-le bouton est toujours visible et rappelle la date. Une date mal écrite cache la série aux
-élèves (un avertissement s'affiche en version de test).
+## Thème sombre (v0.12.4)
 
-## Date d'entrée d'un thème dans la série aléatoire
-
-`ALEATOIRE_DES` dans `config.js` : pour un thème publié avant d'être vu en classe, le jour à
-partir duquel ses questions tombent dans la Série aléatoire. D'ici là, le thème est ouvert
-(série sur le thème, fiches) et sa bande indique la date. Sans effet en version de test.
+Chaque élève choisit l'apparence dans **Stats › Profil** : clair (par défaut), sombre, ou comme le téléphone. Le choix est enregistré dans le profil, avec la progression (même clé de sauvegarde). Les couleurs sont des variables CSS en tête de `style.css` ; le bloc `html.sombre` les redéfinit. Les figures (courbes, droites, paraboles) gardent un fond clair.

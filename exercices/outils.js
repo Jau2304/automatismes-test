@@ -344,18 +344,46 @@ const OUTILS = (function () {
   // V : le modèle (ou la variante) ; v : les valeurs des trous (textes) ;
   // d : les données calculées (type, reponse, erreurs [valeurs dans l'ordre
   //     de V.erreurs], astuce { cle, vars }, graphique, tableau, …)
+  // Espaces insécables autour des opérateurs (−, +, =, ;, <, ≤, ∪…) : une formule ou un intervalle
+  // n'est pas coupé en fin de ligne. Les balises HTML ne sont pas touchées.
+  // sansEgal : on laisse couper après « = » (longs calculs enchaînés des corrigés et des fiches).
+  const RE_OPS = / (−|\+|×|÷|=|;|&lt;|&gt;|≤|≥|≠|∈|∪|∩|≈) /g, RE_OPS_SANS_EGAL = / (−|\+|×|÷|;|&lt;|&gt;|≤|≥|≠|∈|∪|∩|≈) /g;
+  function insecable(html, sansEgal) {
+    const re = sansEgal ? RE_OPS_SANS_EGAL : RE_OPS;
+    // et une espace insécable avant « ? », « ! » et « : », pour qu'ils ne commencent pas une ligne
+    return String(html).split(/(<[^>]*>)/).map(function (p, i) { return i % 2 ? p : p.replace(re, "\u00a0$1\u00a0").replace(/ ([?!:])/g, "\u00a0$1"); }).join("");
+  }
+
+  /* ---------- Encadré « Attention au zéro » ----------
+     Le piège : 2 % pris pour 0,2, ou 10 % pris pour 0,01. Sans objet pour 25 % ou 100 %.
+     z = { t: le taux sans signe, forme, baisse: true pour une baisse }
+       forme "cm" : du taux au coefficient multiplicateur ; "taux" : du coefficient au taux ;
+       "decimal" : du pourcentage au décimal ; "pourcent" : du décimal au pourcentage. */
+  function attentionZero(z) {
+    const t = z.t, f = arrondi(t < 10 ? t * 10 : t / 10);          // f : le taux de l'élève piégé
+    if (!(t > 0 && t < 100) || (t >= 10 && !Number.isInteger(f))) return null;
+    const d = nombre(t / 100), dF = nombre(f / 100), cm = function (x) { return nombre(arrondi(1 + (z.baisse ? -x : x) / 100)); };
+    const T = nombre(t) + "\u00a0%", TF = nombre(f) + "\u00a0%", verbeZ = z.baisse ? "diminuer" : "augmenter";
+    if (z.forme === "decimal") return T + " = " + nombre(t) + " ÷ 100 = <strong>" + d + "</strong>, et non " + dF + ".<br>" + dF + ", c'est " + TF + ".";
+    if (z.forme === "pourcent") return d + " = " + nombre(t) + " ÷ 100 = <strong>" + T + "</strong>, et non " + TF + ".<br>" + TF + ", c'est " + dF + ".";
+    if (z.forme === "taux") return d + " = " + nombre(t) + " ÷ 100 = <strong>" + T + "</strong>, et non " + TF + ".<br>" + cap(verbeZ) + " de " + TF + ", ce serait multiplier par " + cm(f) + ".";
+    return T + " = " + nombre(t) + " ÷ 100 = <strong>" + d + "</strong>, et non " + dF + ". On multiplie donc par " + cm(t) + ".<br>Multiplier par " + cm(f) + ", ce serait " + verbeZ + " de " + TF + ".";
+  }
+
   function fabriquer(V, opts, v, d) {
     const n = V.enonces.length;
     const i = opts && opts.enonce !== undefined ? Math.min(opts.enonce, n - 1) : entier(0, n - 1);
     const q = {};
-    Object.keys(d).forEach(function (k) { if (k !== "erreurs" && k !== "astuce") q[k] = d[k]; });
-    q.enonce = remplir(V.enonces[i], v);
+    Object.keys(d).forEach(function (k) { if (k !== "erreurs" && k !== "astuce" && k !== "zero") q[k] = d[k]; });
+    q.enonce = insecable(remplir(V.enonces[i], v));
     // la variante (type d'exercice) : unité des statistiques
     q.variante = V.cle || "base";
     q.varianteNom = V.nom || "";
     q.reponseAffichee = remplir(V.reponse, v);
-    q.explication = remplir(V.corrige, v);
+    q.explication = insecable(remplir(V.corrige, v), true);
     if (V.consigne) q.consigne = remplir(V.consigne, v);
+    // encadré « Attention au zéro » sous le corrigé
+    if (d.zero) q.attention = attentionZero(d.zero);
     q.astuce = null;
     if (V.astuce) q.astuce = remplir(V.astuce, v);
     else if (V.astuces && d.astuce) {
@@ -661,7 +689,7 @@ const OUTILS = (function () {
 
   return {
     SIGNE: SIGNE, PART_RARES: PART_RARES, SYMB_HTML: SYMB_HTML, SYMB_INVERSE: SYMB_INVERSE, PHRASES_ETAPES: PHRASES_ETAPES,
-    phraseEtape: phraseEtape, etapes: etapes, coefX: coefX, terme: terme, coefFracX: coefFracX, fracTerme: fracTerme, valeurX: valeurX, premierDegre: premierDegre, finirPremierDegre: finirPremierDegre, svgDroite: svgDroite, dosage: dosage, remplir: remplir,
+    insecable: insecable, phraseEtape: phraseEtape, etapes: etapes, coefX: coefX, terme: terme, coefFracX: coefFracX, fracTerme: fracTerme, valeurX: valeurX, premierDegre: premierDegre, finirPremierDegre: finirPremierDegre, svgDroite: svgDroite, dosage: dosage, remplir: remplir,
     tirerVariante: tirerVariante, fabriquer: fabriquer, trouverAstuce: trouverAstuce,
     ASTUCES_POURCENTAGE: ASTUCES_POURCENTAGE, varsPourcentage: varsPourcentage,
     ASTUCES_TOUT: ASTUCES_TOUT, varsTout: varsTout,

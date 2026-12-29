@@ -167,7 +167,7 @@ const AUTOS_RACINES = (function () {
         <p><strong>Dénominateur √a + b (ou √a − b)</strong> : on multiplie en haut et en bas par la <strong>quantité conjuguée</strong> √a − b (ou √a + b), grâce à (√a + b)(√a − b) = a − b².</p>
         <p class="exemple"><span class="frac"><span>1</span><span>√3 − 1</span></span> = <span class="frac"><span>√3 + 1</span><span>(√3 − 1)(√3 + 1)</span></span> = <span class="frac"><span>√3 + 1</span><span>3 − 1</span></span> = <span class="frac"><span>√3 + 1</span><span>2</span></span></p>
         <p class="calcul"><strong>Au clavier</strong><br>
-          (√3+1)/2, ou √6/2.</p>
+          Touche fraction : on remplit la case du haut, puis on touche celle du bas.</p>
         <p class="piege"><strong>Piège</strong> : on change le signe <strong>devant la racine</strong>… ou devant b, mais pas les deux.</p>`,
       modele: {
         valeurs: {

@@ -416,7 +416,7 @@ const AUTOS_DERIVATION = (function () {
         <p><strong>Stratégie</strong> : on reconnaît la forme de f dans le tableau ; pour un nombre dérivé f′(a), on calcule d'abord f′(x), puis on remplace x par a.</p>
         <div class="exemple"><strong>Exemple 1</strong> : f(x) = x<sup>5</sup>, donc f′(x) = 5x<sup>4</sup>.</div>
         <div class="exemple"><strong>Exemple 2</strong> : f(x) = √x, donc f′(x) = ` + F(1, "2√x") + ` et f′(9) = ` + F(1, "2 × 3") + ` = ` + F(1, 6) + `.</div>
-        <p class="calcul"><strong>Au clavier</strong> : x<sup>4</sup> s'écrit x^4.</p>`,
+        <p class="calcul"><strong>Au clavier</strong> : pour x<sup>4</sup>, touche exposant ; pour en sortir, on touche à droite de l'exposant.</p>`,
       modele: {
         valeurs: {
           fonctions: { role: "fonctions", liste: ["k de −9 à 9", "ax, a de −9 à 9 non nul", "x², x³, xⁿ (n de 4 à 9)", "1/x, √x"] },
@@ -437,7 +437,7 @@ const AUTOS_DERIVATION = (function () {
             erreurs: [{ si: "x", message: "(x²)′ = 2x : l'exposant descend devant." }] },
           { nom: "x³", cle: "cube", poids: 1,
             erreurs: [{ si: "3x³", message: "(x³)′ = 3x² : l'exposant diminue de 1." }] },
-          { nom: "xⁿ (n de 4 à 9)", cle: "puissance", poids: 2, consigne: "Écris seulement l'expression de f′(x) (touche ^ pour les puissances).",
+          { nom: "xⁿ (n de 4 à 9)", cle: "puissance", poids: 2, consigne: "Écris seulement l'expression de f′(x) (touche exposant pour les puissances).",
             erreurs: [{ si: "exposant non diminué (nxⁿ)", message: "(x<sup>n</sup>)′ = n x<sup>n−1</sup> : l'exposant diminue de 1." },
                       { si: "coefficient n oublié (xⁿ⁻¹)", message: "(x<sup>n</sup>)′ = n x<sup>n−1</sup> : l'exposant descend devant." }] },
           { nom: "1/x", cle: "inverse", poids: 2,
@@ -652,7 +652,7 @@ const AUTOS_DERIVATION = (function () {
           f′(x) = −` + F("3x²", "x<sup>6</sup>") + ` = −` + F(3, "x<sup>4</sup>") + `.</div>
         <div class="exemple"><strong>Exemple 3</strong> : f(x) = ` + F("x + 2", "x − 1") + `. u = x + 2, u′ = 1 ; v = x − 1, v′ = 1.<br>
           f′(x) = ` + F("1 × (x − 1) − (x + 2) × 1", "(x − 1)²") + ` = ` + F("−3", "(x − 1)²") + `.</div>
-        <p class="calcul"><strong>Au clavier</strong> : −3/(x−1)², avec des parenthèses autour du dénominateur.<br>
+        <p class="calcul"><strong>Au clavier</strong> : touche fraction, puis on touche la case à remplir.<br>
           Attention : dans le quotient, c'est u′v <strong>moins</strong> uv′.</p>`,
       modele: {
         valeurs: {

@@ -307,9 +307,10 @@ const AUTOS_SUITES = (function () {
                      { qui: "Une commune", quoi: "habitants" }, { qui: "Une association", quoi: "bénévoles" }];
         const c = choix(CTX), u0 = choix([200, 500, 800, 1000, 1200, 2000]);
         const vals = { qui: c.qui, quoi: c.quoi, u0: nombre(u0), deQuoi: de(c.quoi) };
-        let f, err;
+        let f, err, taux = null;   // taux : pour l'encadré « Attention au zéro »
         if (v === "hausse" || v === "baisse") {
           const p = v === "hausse" ? choix([2, 3, 5, 10, 20]) : choix([5, 10, 15, 20]), s = v === "hausse" ? 1 : -1, cm = arrondi(1 + s * p / 100);
+          taux = p;
           Object.assign(vals, { p: pc(p), pNombre: String(p), cm: nombre(cm), pDecimal: nombre(p / 100), rep: nombre(cm) + "u<sub>n</sub>",
             phrase: "chaque année, le nombre " + de(c.quoi) + " " + (v === "hausse" ? "augmente" : "diminue") + " de " + pc(p) + "." });
           f = function (e) { return cm * e.u; };
@@ -322,18 +323,21 @@ const AUTOS_SUITES = (function () {
           err = [function (e) { return (1 + s * k / 100) * e.u; }, function (e) { return e.u - s * k; }];
         } else if (v === "mixte") {
           const p = choix([10, 20, 25]), k = choix([20, 50, 100]), cm = arrondi(1 - p / 100);
+          taux = p;
           Object.assign(vals, { p: pc(p), pNombre: String(p), k: String(k), cm: nombre(cm), rep: nombre(cm) + "u<sub>n</sub> + " + k,
             phrase: "chaque année, " + pc(p) + " des " + c.quoi + " partent, puis " + k + " nouveaux arrivent." });
           f = function (e) { return cm * e.u + k; };
           err = [function (e) { return e.u - p + k; }, function (e) { return cm * (e.u + k); }];
         } else if (v === "hausse-ajout") {
           const p = choix([2, 5, 10, 20]), k = choix([10, 20, 50, 100]), cm = arrondi(1 + p / 100);
+          taux = p;
           Object.assign(vals, { p: pc(p), k: String(k), cm: nombre(cm), rep: nombre(cm) + "u<sub>n</sub> + " + k,
             phrase: "chaque année, le nombre " + de(c.quoi) + " augmente de " + pc(p) + ", puis " + k + " " + c.quoi + " supplémentaires s'ajoutent." });
           f = function (e) { return cm * e.u + k; };
           err = [function (e) { return e.u + p + k; }, function (e) { return cm * (e.u + k); }];
         } else if (v === "retrait-pourcentage") {
           const p = choix([10, 20, 25, 50]), k = choix([10, 20, 50, 100]), cm = arrondi(1 - p / 100);
+          taux = p;
           Object.assign(vals, { p: pc(p), k: String(k), cm: nombre(cm), rep: nombre(cm) + "(u<sub>n</sub> − " + k + ")",
             repDev: nombre(cm) + "u<sub>n</sub> − " + nombre(arrondi(cm * k)),
             phrase: "chaque année, " + k + " " + c.quoi + " partent, puis le nombre restant diminue de " + pc(p) + "." });
@@ -344,7 +348,7 @@ const AUTOS_SUITES = (function () {
           f = function (e) { return 2 * e.u; };
           err = [function (e) { return e.u + 2; }, function (e) { return e.u * e.u; }];
         }
-        return fabriquer(t.V, opts, vals, { type: "expression", lettres: ["u"], egalite: "U", reponseFonction: f, erreurs: err });
+        return fabriquer(t.V, opts, vals, { type: "expression", lettres: ["u"], egalite: "U", reponseFonction: f, zero: taux && { t: taux, forme: "cm", baisse: !/^hausse/.test(v) }, erreurs: err });
       }
     },
 
@@ -435,7 +439,7 @@ const AUTOS_SUITES = (function () {
         <p><strong>Stratégie</strong> : avec une relation de récurrence, on regarde si l'on ajoute un nombre fixe, ou si l'on multiplie par un nombre fixe (et rien d'autre). Avec une forme explicite, on reconnaît u<sub>0</sub> + nr ou u<sub>0</sub> × q<sup>n</sup>.</p>
         <div class="exemple"><strong>Exemple 1</strong> : u<sub>n</sub> = 7 − 4n = 7 + n × (−4) : suite arithmétique de raison −4.</div>
         <div class="exemple"><strong>Exemple 2</strong> : u<sub>n+1</sub> = 2u<sub>n</sub> + 1 : on multiplie par 2 <em>puis</em> on ajoute 1. Ce n'est ni l'une ni l'autre (u<sub>0</sub> = 1 donne 1 ; 3 ; 7 ; 15).</div>
-        <p class="calcul"><strong>Au clavier</strong> : une raison comme ` + F(1, 2) + ` s'écrit 1/2.</p>`,
+        <p class="calcul"><strong>Au clavier</strong> : une raison comme ` + F(1, 2) + ` s'écrit avec la touche fraction.</p>`,
       modele: {
         valeurs: {
           explicite: { role: "formes explicites", liste: ["a + bn (a de −9 à 20, b de −9 à 9 non nul)", "k × qⁿ (k de 1 à 9, q parmi 2, 3, 5, −2, −3, 1/2, 1/3), parfois qⁿ⁺¹ ou k/qⁿ", "ni l'une ni l'autre : n² + c, 2ⁿ + c, 1/(n + 1), n³"] },

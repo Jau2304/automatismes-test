@@ -58,7 +58,7 @@ const AUTOS_EVOLUTIONS = (function () {
                       "{Nom} augmente de {t} %. Par quel nombre cette valeur est-elle multipliée ?"],
             corrige: "Hausse de {t} % : CM = 1 + {td} = <strong>{cm}</strong>.",
             astuces: { selon: "le taux t", carte: [
-              { cle: "petit", quand: "t < 10", texte: "{t} % = {td} : attention au zéro après la virgule. 1 + {td} = {cm}." },
+              { cle: "petit", quand: "t < 10", texte: null },
               { cle: "grand", quand: "t ≥ 100", texte: "{t} % = {td}, donc 1 + {td} = {cm}." },
               { cle: "autre", quand: "10 ≤ t < 100", texte: null }] },
             erreurs: [
@@ -71,7 +71,7 @@ const AUTOS_EVOLUTIONS = (function () {
                       "{Nom} baisse de {t} %. Par quel nombre cette valeur est-elle multipliée ?"],
             corrige: "Baisse de {t} % : CM = 1 − {td} = <strong>{cm}</strong>.",
             astuces: { selon: "le taux t", carte: [
-              { cle: "petit", quand: "t < 10", texte: "{t} % = {td} : attention au zéro après la virgule. 1 − {td} = {cm}." },
+              { cle: "petit", quand: "t < 10", texte: null },
               { cle: "autre", quand: "t ≥ 10", texte: "1 − {td} : on cherche ce qui manque à {td} pour atteindre 1 → {cm} (car {td} + {cm} = 1)." }] },
             erreurs: [
               { si: "t ÷ 100", message: "Ça, c'est le taux écrit en décimal. Le coefficient multiplicateur s'obtient en le retirant de 1 pour une baisse." },
@@ -88,7 +88,9 @@ const AUTOS_EVOLUTIONS = (function () {
         const v = Object.assign(varsContexte(choix(CONTEXTES)), { t: nombre(tx), td: nombre(tx / 100), cm: nombre(cm) });
         return fabriquer(t.V, opts, v, {
           type: "nombre", reponse: cm,
-          astuce: { cle: tx < 10 ? "petit" : tx >= 100 ? "grand" : "autre" },
+          // sous 10 %, l'encadré « Attention au zéro » dit déjà l'essentiel : pas d'astuce en plus
+          zero: { t: tx, forme: "cm", baisse: !hausse },
+          astuce: tx < 10 ? null : { cle: tx >= 100 ? "grand" : "autre" },
           erreurs: [tx / 100, arrondi(1 - s * tx / 100), arrondi(1 + s * tx / 10)]
         });
       }
@@ -142,7 +144,7 @@ const AUTOS_EVOLUTIONS = (function () {
         const tx = dosage(vt.faciles, vt.difficiles, t.rares), ts = hausse ? tx : -tx;
         const cm = arrondi(1 + ts / 100);
         const v = { cm: nombre(cm), t: nombre(tx), ts: taux(ts), ecart: nombre(tx / 100) };
-        return fabriquer(t.V, opts, v, { type: "pourcentage", reponse: ts, erreurs: [arrondi(cm * 100), arrondi(-cm * 100)] });
+        return fabriquer(t.V, opts, v, { type: "pourcentage", reponse: ts, zero: { t: tx, forme: "taux", baisse: !hausse }, erreurs: [arrondi(cm * 100), arrondi(-cm * 100)] });
       }
     },
 
